@@ -53,6 +53,10 @@ export function looksOf(graph: Pick<History, "nodes" | "links">): Map<string, { 
   return looks;
 }
 
+/** What was looked for, by how many ties it is from where the looking began: 0, 1, 2, and 3 or more. */
+export const FAR_COLOURS = ["#d90429", "#ff6a00", "#ffa800", "#ffd60a"] as const;
+export const farColour = (far: number): string => FAR_COLOURS[Math.min(far, 3) as 0 | 1 | 2 | 3]; // cast: a count, three at most
+
 /** A tie's name on the page, its colour, and how heavy it is drawn. Those that say the same sort of thing are near in
  * hue: a region's thread warm, what it read and wrote cool. */
 type TieLook = { name: string; colour: Pair; width: "thin" | "plain" | "heavy" };

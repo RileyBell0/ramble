@@ -158,6 +158,8 @@ export type Status = {
 
 /** A time memory was chosen for the thinker, and how many it brought. */
 export type Look = { id: number; what: string; began: number; ended: number | null; came: number };
+/** The memories the thinker had in front of it in one request, each with whether a look began from it. */
+export type InView = { began: number; memories: { id: string; start: boolean }[] };
 /** One bar of the timeline. */
 export type Span = Pick<Doing, "id" | "within" | "who" | "what" | "began" | "ended" | "how">;
 /** What one part's calls came to. */

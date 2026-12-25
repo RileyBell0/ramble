@@ -27,16 +27,18 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import type { Details, GraphLink, GraphNode, History, Through } from "../types.ts";
 import { atlas } from "./atlas.ts";
 import { Button, useKept } from "./bits.tsx";
+import { Cloud } from "./cloud.tsx";
+import { FARTHEST, type Spot } from "./cloud-shape.ts";
 import { go } from "./data.ts";
-import { BOTH_WAYS, FORMS, type Form, formColour, looksOf, pullOf, tieLook } from "./map-look.ts";
+import { BOTH_WAYS, FORMS, type Form, farColour, formColour, looksOf, pullOf, tieLook } from "./map-look.ts";
 
 type Placed = GraphNode &
   Through & { x?: number; y?: number; z?: number; fx?: number | null; fy?: number | null; fz?: number | null } & {
     form: Form;
     colour: string;
   };
-/** A line to draw. */
-type Line = { from: Placed; to: Placed; kind: string; colour: string };
+/** A line to draw, of one colour or from one to another (`till`). */
+type Line = { from: Placed; to: Placed; kind: string; colour: string; till?: string };
 
 /** Where each was last, so that a memory grown or looked at another time does not move what was there. */
 type Places = Map<string, { x: number; y: number; z: number }>;
@@ -146,9 +148,18 @@ function thereAfter(history: History, laid: ReturnType<typeof laidOut>, steps: n
 
 const NONE: Line[] = [];
 /** `steps`: how many of the times the memory was written to have been, at the moment looked at. */
-type Given = { history: History; steps: number; picked: string | null; came: Details[] };
+type Given = {
+  history: History;
+  steps: number;
+  picked: string | null;
+  /** what is lit: what one look brought (`oneLook`), or (`follow`) what the thinker had in front of it then */
+  came: Details[];
+  oneLook: boolean;
+  follow: boolean;
+  setFollow: (to: boolean) => void;
+};
 
-export default function MemoryMap({ history, steps, picked, came }: Given) {
+export default function MemoryMap({ history, steps, picked, came, oneLook, follow, setFollow }: Given) {
   const [over, setOver] = useState<Placed | null>(null);
   /** the kinds of thing and of tie not drawn */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -173,7 +184,31 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
   const [lineSize, setLineSize] = useKept("map lines", "1");
   const [spread, setSpread] = useKept("map spread", "1");
   const { lit, roads } = useMemo(() => litBy(came), [came]);
+  const [cloud, setCloud] = useKept("map cloud", "yes");
   const centre = over?.id ?? picked;
+  // how many ties each thing lit is from where the looking began, by the ties between them alone
+  const far = useMemo(() => {
+    const within = new Map([...lit.keys()].filter((id) => laid.byId.has(id)).map((id): [string, string[]] => [id, []]));
+    for (const { from, to, kind } of there.links) {
+      if (kind !== "holds" && from !== to) {
+        const [a, b] = [within.get(from), within.get(to)];
+        if (a !== undefined && b !== undefined) {
+          a.push(to);
+          b.push(from);
+        }
+      }
+    }
+    const found = new Map([...within.keys()].filter((id) => lit.get(id) === "start").map((id) => [id, 0]));
+    // (what is found is gone on from in its turn)
+    for (const [id, n] of found) {
+      for (const next of within.get(id) ?? []) {
+        if (!found.has(next)) {
+          found.set(next, Math.min(FARTHEST, n + 1));
+        }
+      }
+    }
+    return new Map([...within.keys()].map((id) => [id, found.get(id) ?? FARTHEST]));
+  }, [lit, laid, there]);
 
   const { shown, lines } = useMemo(() => {
     const shown = there.nodes.filter((one) => !hidden.has(one.kind));
@@ -197,6 +232,19 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
     [lines, centre],
   );
   const near = useMemo(() => new Set(bold.flatMap(({ from, to }) => [from.id, to.id])), [bold]);
+
+  // the ties between things lit, each from its one end's colour to its other's
+  const litLines = useMemo(
+    () =>
+      lines.flatMap((line): Line[] => {
+        const [a, b] = [far.get(line.from.id), far.get(line.to.id)];
+        return line.kind === "holds" || a === undefined || b === undefined
+          ? []
+          : [{ ...line, colour: farColour(a), till: farColour(b) }];
+      }),
+    [lines, far],
+  );
+  const memories = useMemo(() => there.nodes.filter((one) => one.is === "memory").length, [there]);
 
   // each road as the lines it goes by, past any that is hidden
   const roadLines = useMemo(() => {
@@ -235,7 +283,8 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
     <div className="relative h-full overflow-hidden">
       <Canvas camera={{ position: [0, 0, 900], far: 50_000 }} onPointerMissed={() => go({ memory: null })}>
         <Scene
-          {...{ laid, shown, lines, bold, roadLines, near, centre, picked, lit, labels, setOver, fits }}
+          {...{ laid, shown, lines, bold, litLines, far, roadLines, near, centre, picked, lit, labels, setOver, fits }}
+          cloud={cloud === "yes"}
           sizes={there.sizes}
           holders={there.holders}
           handled={handled}
@@ -270,6 +319,26 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
             onChange={(e) => setAgain(e.target.checked ? "yes" : "no")}
           />
           Re-arrange over time
+        </label>
+        <label
+          className="flex items-center gap-1.5 whitespace-nowrap"
+          title="Light what the thinker had in front of it at the moment looked at: red where a look began, yellow farthest from it"
+        >
+          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+          In view
+          {follow && !oneLook && (
+            <span className="tabular-nums">
+              {far.size === 0 ? "none" : `${far.size} (${((100 * far.size) / Math.max(1, memories)).toFixed(1)}%)`}
+            </span>
+          )}
+        </label>
+        <label className="flex items-center gap-1.5 whitespace-nowrap" title="Draw a cloud round what is lit">
+          <input
+            type="checkbox"
+            checked={cloud === "yes"}
+            onChange={(e) => setCloud(e.target.checked ? "yes" : "no")}
+          />
+          Cloud
         </label>
         <label className="flex items-center gap-1.5 whitespace-nowrap" title="Draw the memories' names on the map">
           <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} />
@@ -396,6 +465,11 @@ type SceneGiven = {
   shown: Placed[];
   lines: Line[];
   bold: Line[];
+  /** the ties between things lit */
+  litLines: Line[];
+  /** how many ties each thing lit is from where the looking began */
+  far: ReadonlyMap<string, number>;
+  cloud: boolean;
   roadLines: Line[];
   near: ReadonlySet<string>;
   centre: string | null;
@@ -419,7 +493,7 @@ type SceneGiven = {
 function Scene(given: SceneGiven) {
   const { laid, shown, lines, bold, roadLines, near, centre, picked, lit, labels, fits, sizes, setOver, onPick } =
     given;
-  const { bodySize, lineSize, spread, holders, handled, onMoved } = given;
+  const { bodySize, lineSize, spread, holders, handled, onMoved, litLines, far, cloud } = given;
   const { camera, scene, gl } = useThree();
   const controls = useRef<ComponentRef<typeof TrackballControls>>(null);
   const light = useRef<DirectionalLight>(null);
@@ -601,12 +675,8 @@ function Scene(given: SceneGiven) {
     lit.size > 0 ? lit.has(id) || id === centre : centre === null || id === centre || near.has(id);
   const faded = (colour: string): Color => new Color(colour).lerp(paper, 0.78);
   const colourOf = ({ id, colour }: Placed): Color => {
-    const how = lit.get(id);
-    return how === undefined
-      ? stands(id)
-        ? new Color(colour)
-        : faded(colour)
-      : new Color(how === "start" ? ROAD : "#ffd98a");
+    const from = far.get(id);
+    return from !== undefined ? new Color(farColour(from)) : stands(id) ? new Color(colour) : faded(colour);
   };
   const radiusOf = ({ id, form }: Placed): number =>
     bodySize *
@@ -617,6 +687,18 @@ function Scene(given: SceneGiven) {
   const quiet = lit.size > 0 || centre !== null;
   const byForm = useMemo(() => Map.groupBy(shown, (one) => one.form), [shown]);
   const byWidth = useMemo(() => Map.groupBy(lines, (one) => tieLook(one.kind).width), [lines]);
+  const round = useMemo(() => {
+    const at = new Map([...far.keys()].map((id, n) => [id, n]));
+    return litLines.flatMap(({ from, to }): [number, number][] => {
+      const [a, b] = [at.get(from.id), at.get(to.id)];
+      return a === undefined || b === undefined ? [] : [[a, b]];
+    });
+  }, [far, litLines]);
+  const spots = (): Spot[] =>
+    [...far].map(([id, from]) => {
+      const { x = 0, y = 0, z = 0 } = laid.byId.get(id) ?? {};
+      return { x, y, z, far: from };
+    });
   const arrows = useMemo(() => bold.filter((one) => !BOTH_WAYS.has(one.kind)), [bold]);
   return (
     <>
@@ -648,6 +730,8 @@ function Scene(given: SceneGiven) {
           moved={moved}
         />
       ))}
+      {cloud && <Cloud spots={spots} ties={round} moved={moved} reach={reach} />}
+      <Lines lines={litLines} width={thick(2)} opacity={0.9} moved={moved} over />
       <Lines lines={bold} width={thick(2.6)} opacity={0.95} moved={moved} />
       <Arrows lines={arrows} radiusOf={radiusOf} moved={moved} />
       <Lines lines={roadLines} width={thick(3)} opacity={0.95} moved={moved} />
@@ -736,16 +820,18 @@ function Bodies({ form, nodes, moved, colourOf, radiusOf, setOver, onPick, grab 
   );
 }
 
-type LinesGiven = { lines: Line[]; width: () => number; opacity: number; moved: Moved };
+/** `over`: drawn after the cloud, and so not under it. */
+type LinesGiven = { lines: Line[]; width: () => number; opacity: number; moved: Moved; over?: boolean };
 /** Every line of one width, as one object, its places written over as they move. */
-function Lines({ lines, width, opacity, moved }: LinesGiven) {
+function Lines({ lines, width, opacity, moved, over = false }: LinesGiven) {
   const drawn = useMemo(() => {
     const colours = new Map<string, Color>();
-    const own = lines.flatMap(({ colour }) => {
-      const { r, g, b } = colours.get(colour) ?? new Color(colour);
-      colours.set(colour, new Color(r, g, b));
-      return [r, g, b, r, g, b];
-    });
+    const rgb = (colour: string): number[] => {
+      const made = colours.get(colour) ?? new Color(colour);
+      colours.set(colour, made);
+      return [made.r, made.g, made.b];
+    };
+    const own = lines.flatMap(({ colour, till = colour }) => [...rgb(colour), ...rgb(till)]);
     const places = new Float32Array(6 * lines.length);
     const geometry = new LineSegmentsGeometry().setPositions(places).setColors(own);
     const material = new LineMaterial({
@@ -781,7 +867,9 @@ function Lines({ lines, width, opacity, moved }: LinesGiven) {
       start.data.needsUpdate = true;
     }
   });
-  return lines.length === 0 ? null : <primitive object={drawn.object} frustumCulled={false} />;
+  return lines.length === 0 ? null : (
+    <primitive object={drawn.object} frustumCulled={false} renderOrder={over ? 6 : 0} />
+  );
 }
 
 type ArrowsGiven = { lines: Line[]; radiusOf: (node: Placed) => number; moved: Moved };

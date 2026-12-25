@@ -244,15 +244,15 @@ const BROUGHT: Record<string, string> = {
   "a small look": "small look",
   "looking for a cue": "from a cue",
 };
-/** What each block of memories among these is called (null: not one, or not known). Each is the look that had just
- * ended when it was drawn, which it says to the second; where two had, a big view comes first, and no look is two
+/** The look that brought each block of memories among these (null: not one, or not known): the one that had just ended
+ * when it was drawn, which it says to the second; where two had, a big view comes first, and no look is two
  * blocks. `clock`: a time as the blocks say it. */
-export function broughtBy(
+export function looksIn(
   pieces: readonly Piece[],
   looks: readonly Look[],
   began: number,
   clock: (at: number) => string,
-): (string | null)[] {
+): (Look | null)[] {
   const byTime = new Map<string, Look[]>();
   for (const look of looks) {
     if (look.ended !== null && look.ended <= began + 1) {
@@ -274,6 +274,9 @@ export function broughtBy(
       return null;
     }
     taken.add(look.id);
-    return BROUGHT[look.what] ?? null;
+    return look;
   });
 }
+/** What each of those is called. */
+export const broughtBy = (...given: Parameters<typeof looksIn>): (string | null)[] =>
+  looksIn(...given).map((look) => (look === null ? null : (BROUGHT[look.what] ?? null)));

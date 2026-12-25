@@ -29,4 +29,4 @@ paused first.
 - `types.ts`: what passes between the server and the page.
 - `page/`: the page, a file for each place, on React. `data.ts` reads from the server and keeps where the page stands in
   its address; `steps.tsx` draws what any part did, from the names the log gives things. The memory's map is `map.tsx`, laid out by
-  `atlas.ts`, with what each kind of thing looks like in `map-look.ts`.
+  `atlas.ts`, with what each kind of thing looks like in `map-look.ts`; the cloud round what is lit is `cloud.tsx`, its shape made in `cloud-shape.ts`.

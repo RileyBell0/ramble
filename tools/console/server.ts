@@ -75,6 +75,7 @@ const read: Record<string, (chat: string, q: (name: string) => string) => unknow
   step: (chat, q) => runs.step(chat, Number(q("id"))),
   looks: (chat) => runs.looks(chat),
   came: (chat, q) => runs.came(chat, Number(q("id"))),
+  "in-view": (chat, q) => runs.inView(chat, Number(q("at")) || 1e12),
   spans: (chat) => runs.spans(chat),
   "under-way": (chat) => runs.underWay(chat),
   spent: (chat, q) => runs.spent(chat, Number(q("at")) || 1e12),

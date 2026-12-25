@@ -9,13 +9,14 @@ import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { SharedChat } from "../../src/config.ts";
-import { partsOf, sharesOf } from "./sent-parts.ts";
+import { looksIn, partsOf, sharesOf } from "./sent-parts.ts";
 import type {
   Call,
   Chat,
   Details,
   Doing,
   Happened,
+  InView,
   LogPage,
   Look,
   Message,
@@ -190,6 +191,7 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
   };
   /** (a call's request never changes once it is kept) */
   const shares = new Map<string, Shares>();
+  const views = new Map<string, InView>();
 
   return {
     folderOf,
@@ -323,6 +325,35 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
       ).flatMap(
         ({ came }) => JSON.parse(came) as Details[], // cast: as the curator logs it
       ),
+
+    /** what the thinker had of memory in its last request by then (null: none is on record) */
+    inView(id: string, at: number): InView | null {
+      const [last] = rows<{ call: number; kept: string; began: number }>(
+        id,
+        "SELECT id AS call, kept, began FROM calls WHERE part = 'thinker' AND kept IS NOT NULL AND began <= ? ORDER BY id DESC LIMIT 1",
+        at,
+      );
+      if (last === undefined) {
+        return null;
+      }
+      const key = `${id} ${last.call}`;
+      const had = views.get(key);
+      if (had !== undefined) {
+        return had;
+      }
+      const zone = configOf(folderOf(id)).time_zone ?? "UTC";
+      const time = new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeStyle: "medium" });
+      const looks = looksIn(partsOf(wentIn(id, last.kept).sent), this.looks(id), last.began, (then) =>
+        time.format(then * 1000),
+      );
+      const starts = new Map<string, boolean>();
+      for (const { memory, how } of looks.flatMap((look) => (look === null ? [] : this.came(id, look.id)))) {
+        starts.set(String(memory), starts.get(String(memory)) === true || how === "root");
+      }
+      const found = { began: last.began, memories: [...starts].map(([one, start]) => ({ id: one, start })) };
+      views.set(key, found);
+      return found;
+    },
 
     /** when each region's learning was written into the store, by its memory's id: from the log, and for a memory that
      * began as a copy of another chat's, from what was written down as it was copied */

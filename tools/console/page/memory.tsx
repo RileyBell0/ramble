@@ -3,7 +3,18 @@
 import { Search } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
-import type { Details, End, EntryShown, History, Look, MemoryRow, MemoryShown, Step, Through } from "../types.ts";
+import type {
+  Details,
+  End,
+  EntryShown,
+  History,
+  InView,
+  Look,
+  MemoryRow,
+  MemoryShown,
+  Step,
+  Through,
+} from "../types.ts";
 import { Chip, Choice, clock, Drawer, Empty, Failed, Fold, field, named, Shown, Time, useKept } from "./bits.tsx";
 import { go, useChat, useOf, useOfMemory, usePlace, useSteps } from "./data.ts";
 import { Value } from "./yaml.tsx";
@@ -182,13 +193,31 @@ function List({ rows }: { rows: MemoryRow[] }) {
 const NONE: Details[] = [];
 type MapGiven = { history: { data: History | undefined; error: Error | null }; steps: number; lit: number | null };
 function MapOf({ history, steps, lit }: MapGiven) {
-  const { memory } = usePlace();
+  const { memory, at } = usePlace();
+  const [follow, setFollow] = useKept("map in view", "no");
   const came = useOf<Details[]>("came", { id: lit }, "kept", lit !== null).data;
+  const inView = useOf<InView | null>("in-view", { at }, at === null ? undefined : "kept", follow === "yes").data;
+  // what a look brought, where one is picked; else what the thinker had then
+  const had = useMemo(
+    () =>
+      follow === "yes"
+        ? (inView?.memories ?? []).map(({ id, start }) => ({ memory: id, how: start ? "root" : "" }))
+        : NONE,
+    [follow, inView],
+  );
   return (
     <Shown of={history}>
       {(data) => (
         <Suspense fallback={<Empty>Drawing the map…</Empty>}>
-          <Map3d history={data} steps={steps} picked={memory} came={lit === null ? NONE : (came ?? NONE)} />
+          <Map3d
+            history={data}
+            steps={steps}
+            picked={memory}
+            came={lit === null ? had : (came ?? NONE)}
+            oneLook={lit !== null}
+            follow={follow === "yes"}
+            setFollow={(to) => setFollow(to ? "yes" : "no")}
+          />
         </Suspense>
       )}
     </Shown>
