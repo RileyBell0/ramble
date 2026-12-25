@@ -46,13 +46,11 @@ More visualisations like this are in `docs/flow.html` (download it and open it i
 
 How a long-running test store grew over time. Composed from about 3.6M tokens of the thinker's work (not including tokens from memories/views, including memories it's about 9.5M tokens)
 
-![The memory growing from a few nodes to about 32,000](docs/media/memory-build-up.gif)
+[![One long chat's memory growing to about 32,000 memories and entries, with what the thinker had in view moving through it](docs/media/memory-growing.gif)](docs/media/memory-growing.mp4)
 
-*What the thinker had in view, moment by moment, over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. The coloured links join the memories in front of it at the time, fading in as they arrive and out as they leave its context: red at the ones a search started from, then orange, then yellow further out. This is the last day of the chat.*. Stuff stays surprisingly clustered and on topic as it's context develops.
+[Watch it as a video](docs/media/memory-growing.mp4) (sharper, smoother and half the speed).
 
-[![One long chat's memory, turning, with the memories in the thinker's view lit from red to yellow as they come and go](docs/media/memory-window.gif)](docs/media/memory-window.mp4)
-
-[Watch it as a video](docs/media/memory-window.mp4) (sharper and smoother).
+*One long chat's memory as it grew, 19 to 24 December: about 32,000 memories and entries and 120,000 links by the end, from 570 stretches of work. New memories and links come in blue and fade to their usual colours. The cloud is what the thinker had in view at the time: red around the memories a search started from, then orange, then yellow further out.* Stuff stays surprisingly clustered and on topic as it's context develops.
 
 ## Riley's side notes
 
