@@ -32,23 +32,25 @@ time by the model(s).
   faithful to the thinker's experience.
 - **The store** is one SQLite file a chat: memories, entries, and the links between them.
 
+## Overall structure
+
 ![The parts of Ramble and what passes between them](docs/flow.svg)
 
 What the thinker sees at any moment, top to bottom (memory in green):
 
 ![What the thinker sees, top to bottom](docs/context.svg)
 
-More drawings like this are in `docs/flow.html` (download it and open it in a browser).
+More visualisations like this are in `docs/flow.html` (download it and open it in a browser).
 
-![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
+## Memory store examples
 
-*The views shown over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links among the memories the thinker was shown at each point, in order.*. Stuff stays surprisingly clustered and on topic as it's context develops.
-
-The same memory as it grew, three stretches of work at a time:
+How a long-running test store grew over time. Composed from about 3.6M tokens of the thinker's work (not including tokens from memories/views, including memories it's about 9.5M tokens)
 
 ![The memory growing from a few nodes to about 32,000](docs/media/memory-build-up.gif)
 
-`src/README.md` is a map of the code. `tools/README.md` lists what is beside it.
+*The views shown over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links among the memories the thinker was shown at each point, in order.*. Stuff stays surprisingly clustered and on topic as it's context develops.
+
+![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
 
 ## Riley's side notes
 
