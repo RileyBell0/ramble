@@ -156,6 +156,8 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
   /** counted up as things are moved by hand or put back */
   const [handled, setHandled] = useState(0);
   const labels = useRef<HTMLDivElement>(null);
+  /** whether the names are drawn (not kept: they are back when the map is next opened) */
+  const [names, setNames] = useState(true);
   // (a slider moves on while the map is drawn)
   const upTo = useDeferredValue(steps);
   const [again, setAgain] = useKept("map again", "no");
@@ -245,7 +247,7 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
         />
       </Canvas>
       <div ref={labels} className="pointer-events-none absolute inset-0 overflow-hidden">
-        {named.map((one) => (
+        {(names ? named : []).map((one) => (
           <div
             key={one.id}
             id={`label ${one.id}`}
@@ -268,6 +270,10 @@ export default function MemoryMap({ history, steps, picked, came }: Given) {
             onChange={(e) => setAgain(e.target.checked ? "yes" : "no")}
           />
           Re-arrange over time
+        </label>
+        <label className="flex items-center gap-1.5 whitespace-nowrap" title="Draw the memories' names on the map">
+          <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} />
+          Labels
         </label>
         <Size name="Spread" value={spread} set={setSpread} />
         <Size name="Shapes" value={bodySize} set={setBodySize} />
