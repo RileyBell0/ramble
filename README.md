@@ -130,4 +130,3 @@ bun run rehearsal -- --out /tmp/rehearsal-1   # whole chats on stand-in models, 
 ## Licence
 
 MIT: see `LICENSE`.
-Contact: rileybell484@gmail.com. What it is built on is in `THIRD-PARTY-NOTICES.md`.
