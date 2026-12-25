@@ -50,7 +50,9 @@ How a long-running test store grew over time. Composed from about 3.6M tokens of
 
 *What the thinker had in view, moment by moment, over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. The coloured links join the memories in front of it at the time, fading in as they arrive and out as they leave its context: red at the ones a search started from, then orange, then yellow further out. This is the last day of the chat.*. Stuff stays surprisingly clustered and on topic as it's context develops.
 
-![One long chat's memory, turning, with the memories in the thinker's view lit from red to yellow as they come and go](docs/media/memory-window.gif)
+[![One long chat's memory, turning, with the memories in the thinker's view lit from red to yellow as they come and go](docs/media/memory-window.gif)](docs/media/memory-window.mp4)
+
+[Watch it as a video](docs/media/memory-window.mp4) (sharper and smoother).
 
 ## Riley's side notes
 
