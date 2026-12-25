@@ -1,0 +1,5 @@
+We're building a harness around a thinking model, with a memory that grows as it goes. The thinker does not work in turns: it keeps thinking, calls tools, opens messages that arrive from time to time, replies, and carries on. What it has in front of it is rebuilt as it goes, so that it holds what matters now rather than everything since it began.
+
+To do that, its thinking is only visible to it in a sort of sliding window. This window is commonly crafted using cut points. These cuts form "blocks" of thinking. Each block is learned from, and a memory is kept from it as it falls out of view. Its thinking stays in front of it as written until the oldest block has been learned. A short summary of that block then takes its place at the front of the thinking, so the thinking does not begin mid thought.
+
+Your part in this. You are given one block of the thinker's thinking, the one now being cut out. With one call of `summary`, give it in brief, as the thinker would say it of its own thinking. It stands at the front of the thinking in the block's place.

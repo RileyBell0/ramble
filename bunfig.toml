@@ -1,0 +1,13 @@
+# the console's page (tools/console/page) is React
+jsx = "react-jsx"
+jsxImportSource = "react"
+
+[test]
+# every temp folder a test or its children make goes in one root, removed when the run ends (folders left behind would fill the disk)
+# every test runs with no paid key and no service's address (tools/test-env-preload.ts)
+# the process's own fetch is kept before any of that, for the network guard to check each file leaves it so (tests/startup-fetch.ts)
+preload = ["./tests/startup-fetch.ts", "./tools/test-env-preload.ts", "./tools/test-temp-preload.ts"]
+
+# the console's page is styled with Tailwind, built as it is served
+[serve.static]
+plugins = ["bun-plugin-tailwind"]

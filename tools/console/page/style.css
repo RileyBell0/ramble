@@ -1,0 +1,130 @@
+@import "tailwindcss" source(none);
+@import "vis-timeline/styles/vis-timeline-graph2d.min.css";
+@source "./";
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f7f7f5, #16171a);
+  --card: light-dark(#ffffff, #1e2024);
+  --well: light-dark(#efefec, #26282d);
+  --line: light-dark(#deded9, #33363d);
+  --ink: light-dark(#1d1e21, #e7e8ea);
+  --soft: light-dark(#63666d, #9da1aa);
+  --accent: light-dark(#2456c9, #82a7ff);
+  --ok: light-dark(#1f7a45, #6fce96);
+  --warn: light-dark(#9a5b00, #f0b45c);
+  --bad: light-dark(#b3261e, #ff8a80);
+  /* the kinds of thing a model is sent */
+  --saw-tools: light-dark(#b9bbc1, #5b5f69);
+  --saw-instructions: light-dark(#83878f, #878c97);
+  --saw-memory: light-dark(#d79a22, #e5b04a);
+  --saw-sources: light-dark(#2f8390, #55b3c0);
+  --saw-recent: light-dark(#8f5d13, #b98236);
+  --saw-work: light-dark(#3f62c4, #7f9ef0);
+  --saw-results: light-dark(#6fae5c, #86c472);
+  --saw-arrived: light-dark(#b5458f, #dd7cbb);
+  --saw-asked: light-dark(#7a53b5, #a88be0);
+}
+body {
+  @apply bg-page text-ink text-[13px] leading-5 antialiased;
+}
+#app {
+  @apply h-screen;
+}
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* text as it was sent or came back */
+.sent {
+  @apply font-mono text-[12px] leading-[18px] whitespace-pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prose-chat {
+  overflow-wrap: anywhere;
+  & > * + * {
+    @apply mt-2;
+  }
+  & :is(ul, ol) {
+    @apply pl-5;
+  }
+  & ul {
+    @apply list-disc;
+  }
+  & ol {
+    @apply list-decimal;
+  }
+  & code {
+    @apply bg-well rounded px-1 font-mono text-[12px];
+  }
+  & pre {
+    @apply bg-well overflow-x-auto rounded-md p-2;
+  }
+  & pre code {
+    @apply p-0;
+  }
+  & a {
+    @apply text-accent underline;
+  }
+  & :is(h1, h2, h3) {
+    @apply font-semibold;
+  }
+  & table {
+    @apply block overflow-x-auto;
+  }
+  & :is(td, th) {
+    @apply border-line border px-2 py-0.5 text-left;
+  }
+}
+
+/* a name on the map, over what is behind it */
+.map-name {
+  text-shadow:
+    0 0 3px var(--page),
+    0 0 3px var(--page),
+    0 0 5px var(--page);
+}
+
+/* the timeline, in the page's colours */
+.vis-timeline {
+  border-color: var(--line);
+}
+.vis-timeline .vis-item {
+  @apply bg-accent/25 border-accent text-ink rounded text-[11px];
+}
+.vis-timeline .vis-item.wait {
+  @apply bg-well border-line text-soft;
+}
+.vis-timeline .vis-item.failed {
+  @apply bg-bad/25 border-bad;
+}
+.vis-timeline .vis-item.going {
+  @apply border-dashed;
+}
+.vis-timeline .vis-item .vis-item-content {
+  @apply px-1 py-0;
+}
+.vis-timeline .vis-time-axis .vis-text,
+.vis-timeline .vis-label {
+  color: var(--soft);
+}
+.vis-timeline :is(.vis-panel, .vis-group, .vis-label, .vis-grid) {
+  border-color: var(--line);
+}

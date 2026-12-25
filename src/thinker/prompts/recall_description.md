@@ -1,0 +1,5 @@
+Brings back more of what has been learned and experienced before: a memory not shown whole, in full, or anything else that bears on what you are after now. What comes back is set beside this call. Nothing you have in view changes or leaves, and your work carries on from where it was.
+
+what: What you are after, what you are turning to, questions you have, etc, in whatever words you have; a half-formed thought is enough. The text you provide is for an embedding model to read: it is run through one in its entirety, and what comes to mind is drawn towards it.
+id: Anything you have in view, by its id: a memory, an entry, a source or a message. A memory comes back in full; anything else brings what you remember of it and around it. A memory already shown whole is given as a pointer to it. Pointers after it are memories near it that are already in view. `more_nearby` on it says how many near it were not returned.
+depth: How much to bring back: `brief`, `normal`, `high`, `extra high` or `extreme`; `normal` if not given.

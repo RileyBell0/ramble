@@ -1,0 +1,1 @@
+You replied `done` and no link has been made. Either make the links now, each as a call to `link`, and then reply `done`; or, if no learning here links to anything, say why in your next reply. Nothing further happens after that reply.

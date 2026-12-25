@@ -1,0 +1,23 @@
+# The git configuration every test runs with, in place of the machine's (tools/test-env-preload.ts points
+# GIT_CONFIG_GLOBAL here and sets GIT_CONFIG_NOSYSTEM): the same on every machine, whatever the developer's own.
+# A repository's own config (`git config` in it, `-c` on a call) still comes first.
+
+# Nothing in the background. A commit starts `git maintenance run --auto --detach`, which takes
+# .git/objects/maintenance.lock while the test goes on; a test that reads a repository's every file could meet it half
+# made (the lock listed with the folder, and gone when it is read).
+[maintenance]
+	auto = false
+[gc]
+	auto = 0
+	autoDetach = false
+
+# Who commits, and how: fixed, not the developer's (a machine with no name set would refuse to commit)
+[user]
+	name = A Test
+	email = test@example.com
+[commit]
+	gpgsign = false
+[tag]
+	gpgsign = false
+[init]
+	defaultBranch = main

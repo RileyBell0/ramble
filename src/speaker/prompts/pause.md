@@ -1,0 +1,5 @@
+Your view is about to be updated. The earliest of your own turns will shift out of it, with what your calls gave back during those turns falling out of view alongside. A summary of those turns will take their place, and replace the summary before them where there is one. The latest will stay as it is.
+
+Your sources stay in view until they are marked for dismissal. That is basically everything that has come into view: the messages of the chat and of your exchange with the thinker, yours and others', and what your calls read, etc. Keep as many as you like, even all of them. Mark for dismissal with `dismiss` where appropriate: a source marked, now or before, will not appear in the updated view.
+
+Make no other call. This pause is automatic and nobody is waiting on an answer. You may call `dismiss` as many times as you need; as soon as you stop, for any reason, the update will go ahead by itself. You will then carry on from exactly where you were before this pause, with the pause itself no longer in it.

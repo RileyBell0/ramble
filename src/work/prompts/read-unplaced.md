@@ -1,0 +1,1 @@
+Not placed: {{listed}}. Each rests on one of: "the source", another learning's key, "general knowledge", or "nothing in view". Please call those learnings again with the same key, each named that way.
