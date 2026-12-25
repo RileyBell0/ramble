@@ -48,9 +48,9 @@ How a long-running test store grew over time. Composed from about 3.6M tokens of
 
 ![The memory growing from a few nodes to about 32,000](docs/media/memory-build-up.gif)
 
-*The views shown over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links among the memories the thinker was shown at each point, in order.*. Stuff stays surprisingly clustered and on topic as it's context develops.
+*The views shown over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. The coloured links join the memories the thinker was shown at each point, in order: red at the ones the search started from, then orange, then yellow further out.*. Stuff stays surprisingly clustered and on topic as it's context develops.
 
-![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
+![One long chat's memory, turning, with what the thinker was shown at each point lit from red to yellow](docs/media/memory-views.gif)
 
 ## Riley's side notes
 
