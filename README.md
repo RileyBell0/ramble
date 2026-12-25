@@ -38,6 +38,10 @@ among the memories the thinker was shown at each point, in order.*
 
 ![The parts of Ramble and what passes between them](docs/flow.svg)
 
+What the thinker sees at any moment, top to bottom (memory in green):
+
+![What the thinker sees, top to bottom](docs/context.svg)
+
 More drawings like this are in `docs/flow.html` (download it and open it in a browser).
 
 The same memory as it grew, three stretches of work at a time:
