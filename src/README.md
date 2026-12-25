@@ -54,7 +54,7 @@ Wired in `start.ts`, and run at once in one process:
   region once it is cut, and a dreamer's look, begun beside the rest and not awaited, each time four more regions
   have left the recent history (the region last cut and the five before it).
 
-They pass each other messages over channels (`lib/channel.ts`) and share nothing else. `start.ts` owns the stop: when
+They pass each other messages over channels (`lib/channel.ts`); at a cut the thinker also asks the background work directly. `start.ts` owns the stop: when
 one loop ends for any reason, all three stop, and `run.ts` writes why.
 
 The words for a unit of work: a **block** is a stretch of the thinker's calls, closed after the fact; a **region** is

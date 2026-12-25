@@ -13,6 +13,11 @@ bias towards memories leaning closer to a given embedding.
 All chat is somewhat asynchronous, it arrives as soon as possible, and any message or the chat in general may be replied to at any
 time by the model(s).
   
+![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
+
+*One long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links
+among the memories the thinker was shown at each point, in order.*
+
 ## The parts
 
 - **The speaker** is optional, and off unless you turn it on. It's definitely recommended. It serves as a stronger model that
@@ -30,6 +35,14 @@ time by the model(s).
   propagate changing understanding of the thinker's environment over time, to fix grammatical errors and slips in learning whilst staying
   faithful to the thinker's experience.
 - **The store** is one SQLite file a chat: memories, entries, and the links between them.
+
+![The parts of Ramble and what passes between them](docs/flow.svg)
+
+More drawings like this are in `docs/flow.html` (download it and open it in a browser).
+
+The same memory as it grew, three stretches of work at a time:
+
+![The memory growing from a few nodes to about 32,000](docs/media/memory-build-up.gif)
 
 `src/README.md` is a map of the code. `tools/README.md` lists what is beside it.
 

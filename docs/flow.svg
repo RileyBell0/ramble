@@ -1,0 +1,251 @@
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="-12 -4 904 574" width="904" height="574" role="img" aria-labelledby="d1t d1d"><style>
+svg {
+  --bg: #f6f7f8; --surface: #ffffff; --fg: #1d2329; --muted: #5d6874; --rule: #dde2e7;
+  --accent: #2f6f73; --accent-soft: #e3efef;
+  --run: #7d5600; --run-soft: #fbf1d9; --done: #2f6b3f; --done-soft: #e2f0e5; --wait: #6b4f8a; --wait-soft: #eee7f6;
+  --stop: #a3342b; --stop-soft: #f8e4e1;
+  --display: "Avenir Next Condensed", "Arial Narrow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { svg {
+  --bg: #12171b; --surface: #192026; --fg: #e3e8ec; --muted: #9aa6b1; --rule: #2a333b;
+  --accent: #7cc1c4; --accent-soft: #1d3234;
+  --run: #e5b45a; --run-soft: #352b17; --done: #8fcf9c; --done-soft: #1c3022; --wait: #c3a8e3; --wait-soft: #2a2236;
+  --stop: #f0948a; --stop-soft: #3a201d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #192026; --fg: #e3e8ec; --muted: #9aa6b1; --rule: #2a333b;
+  --accent: #7cc1c4; --accent-soft: #1d3234;
+  --run: #e5b45a; --run-soft: #352b17; --done: #8fcf9c; --done-soft: #1c3022; --wait: #c3a8e3; --wait-soft: #2a2236;
+  --stop: #f0948a; --stop-soft: #3a201d;
+  color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; margin: 0; overflow-wrap: break-word; }
+.page { max-width: 58rem; margin: 0 auto; padding-block: 2rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 2.6rem; grid-template-columns: minmax(0, 1fr); }
+header { display: grid; gap: .45rem; }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 600; font-size: 2rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h2 .n { font-family: var(--mono); font-weight: 400; font-size: .8rem; color: var(--muted); margin-right: .5rem; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 1rem; margin: .2rem 0 0; color: var(--muted); letter-spacing: .02em; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 1.02rem; }
+.ask { font-size: 1.02rem; }
+section { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+ol, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+li { max-width: 68ch; }
+code { font-family: var(--mono); font-size: .85em; background: var(--surface); border: 1px solid var(--rule); border-radius: 3px; padding: 0 .25em; overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: .85rem; display: grid; gap: .3rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+.meta { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+a { color: var(--accent); text-underline-offset: .15em; }
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .92rem; }
+.cap { color: var(--muted); font-size: .88rem; max-width: 72ch; }
+.note { border-left: 3px solid var(--run); background: var(--run-soft); padding: .5rem .8rem; border-radius: 0 4px 4px 0; font-size: .92rem; }
+.note p { max-width: none; }
+.coming { border-left: 3px dashed var(--muted); background: var(--surface); padding: .55rem .85rem; border-radius: 0 4px 4px 0; font-size: .92rem; display: grid; gap: .35rem; }
+
+/* The marks: what has run where. */
+.mk { display: inline-block; font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase;
+  padding: 0 .4rem; border-radius: 3px; border: 1px solid; vertical-align: .12em; line-height: 1.5; white-space: nowrap; }
+.mk.live { color: var(--done); background: var(--done-soft); }
+.mk.reh { color: var(--wait); background: var(--wait-soft); }
+.mk.soon { color: var(--muted); background: var(--bg); border-style: dashed; }
+
+/* The words: a short glossary the rest of the page leans on. */
+.words { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: .55rem .9rem; margin: 0; }
+.words div { background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; padding: .5rem .7rem; }
+.words dt { font-family: var(--display); font-weight: 600; }
+.words dd { margin: .1rem 0 0; color: var(--muted); font-size: .9rem; }
+
+/* The drawings: inline SVG coloured from the same tokens, so they read in light and dark alike. Wide ones scroll
+   sideways inside their frame on a narrow screen; each has its steps in plain text beside it. */
+figure { margin: 0; display: grid; gap: .5rem; min-width: 0; }
+.dg-wrap { overflow-x: auto; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: .5rem; -webkit-overflow-scrolling: touch; }
+.dg { display: block; width: 100%; min-width: 700px; height: auto; }
+.dg text { font-family: var(--body); font-size: 12px; fill: var(--fg); }
+.dg .t { font-family: var(--display); font-size: 14.5px; font-weight: 600; }
+.dg .t2 { font-family: var(--display); font-size: 12.5px; font-weight: 600; }
+.dg .s { font-size: 11.5px; fill: var(--muted); }
+.dg .lb { font-size: 11px; fill: var(--muted); font-style: italic; }
+.dg .mn { font-family: var(--mono); font-size: 10.5px; fill: var(--accent); }
+.dg .mid { text-anchor: middle; }
+.dg .end { text-anchor: end; }
+.dg .box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.dg .lead { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.dg .who { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.dg .soft { fill: var(--bg); stroke: var(--rule); stroke-width: 1; }
+.dg .lane { fill: var(--surface); stroke: none; }
+.dg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.dg .store { fill: var(--surface); stroke: var(--fg); stroke-width: 1; }
+.dg .sum { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.dg .rule { stroke: var(--rule); stroke-width: 1; }
+.dg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.dg .ln.dash { stroke-dasharray: 5 4; }
+.dg .ln.acc { stroke: var(--accent); }
+.dg .tick { stroke: var(--fg); stroke-width: 1.6; }
+.dg .hd { fill: var(--muted); }
+.dg .hda { fill: var(--accent); }
+.dg .work { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.dg .learn { fill: var(--done-soft); stroke: var(--done); stroke-width: 1; }
+.dg .dream { fill: var(--wait-soft); stroke: var(--wait); stroke-width: 1; }
+.dg .waiting { fill: url(#hatch); stroke: var(--run); stroke-width: 1; }
+.dg .hatchline { stroke: var(--run); stroke-width: 1.2; }
+.dg .waitbg { fill: var(--run-soft); }
+.dg .wt { fill: var(--run); }
+.dg .gone { fill: var(--bg); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.dg .dot { fill: var(--accent); }
+.dg .dot-t { fill: var(--surface); font-family: var(--mono); font-size: 11px; font-weight: 600; text-anchor: middle; }
+
+
+/* Flows written as cards: across on a wide screen, down on a narrow one. */
+.flow { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.4rem; counter-reset: f; }
+.flow > li { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .7rem; font-size: .88rem; max-width: none; }
+.flow > li.lead { border: 2px solid var(--accent); }
+.flow > li.learnc { border-color: var(--done); }
+.flow > li.dreamc { border-color: var(--wait); }
+.flow > li b { display: block; font-family: var(--display); font-size: .98rem; margin-bottom: .15rem; }
+.flow > li span { color: var(--muted); }
+.flow > li:not(:last-child)::after { content: "→"; position: absolute; right: -1.15rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; }
+.flow > li .pair { display: grid; gap: .4rem; }
+.flow > li .pair > div { border-top: 1px dashed var(--rule); padding-top: .3rem; }
+.flow > li .pair > div:first-child { border-top: none; padding-top: 0; }
+@media (max-width: 760px) {
+  .flow { grid-auto-flow: row; gap: 1.2rem; }
+  .flow > li:not(:last-child)::after { content: "↓"; right: auto; left: 1rem; top: auto; bottom: -1.2rem; transform: none; }
+} }
+.dg { display: block; width: 100%; min-width: 700px; height: auto; }
+.dg text { font-family: var(--body); font-size: 12px; fill: var(--fg); }
+.dg .t { font-family: var(--display); font-size: 14.5px; font-weight: 600; }
+.dg .t2 { font-family: var(--display); font-size: 12.5px; font-weight: 600; }
+.dg .s { font-size: 11.5px; fill: var(--muted); }
+.dg .lb { font-size: 11px; fill: var(--muted); font-style: italic; }
+.dg .mn { font-family: var(--mono); font-size: 10.5px; fill: var(--accent); }
+.dg .mid { text-anchor: middle; }
+.dg .end { text-anchor: end; }
+.dg .box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.dg .lead { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.dg .who { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.dg .soft { fill: var(--bg); stroke: var(--rule); stroke-width: 1; }
+.dg .lane { fill: var(--surface); stroke: none; }
+.dg .frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.dg .store { fill: var(--surface); stroke: var(--fg); stroke-width: 1; }
+.dg .sum { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.dg .rule { stroke: var(--rule); stroke-width: 1; }
+.dg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.dg .ln.dash { stroke-dasharray: 5 4; }
+.dg .ln.acc { stroke: var(--accent); }
+.dg .tick { stroke: var(--fg); stroke-width: 1.6; }
+.dg .hd { fill: var(--muted); }
+.dg .hda { fill: var(--accent); }
+.dg .work { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.dg .learn { fill: var(--done-soft); stroke: var(--done); stroke-width: 1; }
+.dg .dream { fill: var(--wait-soft); stroke: var(--wait); stroke-width: 1; }
+.dg .waitbg { fill: var(--run-soft); }
+.dg .wt { fill: var(--run); }
+.dg .gone { fill: var(--bg); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.dg .dot { fill: var(--accent); }
+.dg .dot-t { fill: var(--surface); font-family: var(--mono); font-size: 11px; font-weight: 600; text-anchor: middle; }
+</style>
+<rect x="-12" y="-4" width="904" height="574" rx="8" style="fill: var(--bg)"/>
+          <title id="d1t">The parts of Ramble and what passes between them</title>
+          <desc id="d1d">The chat talks with the speaker where there is one, else with the thinker itself. The speaker forwards messages to the thinker and the two discuss. The thinker works with its tools in its own container. The curator gives the thinker a view of memories at each cut, a small look between views, and answers its recalls and its cues. Behind the thinker, first readings, learning and front summaries turn its thinking into memories in the store. The dreamer tends the store, a look each time four more learned regions have fallen well behind the thinker. The curator reads the store.</desc>
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd"/></marker>
+          </defs>
+
+          <rect class="who" x="16" y="16" width="176" height="86" rx="6"/>
+          <text class="t" x="30" y="40">The chat</text>
+          <text class="s" x="30" y="60">people write here; they</text>
+          <text class="s" x="30" y="76">see the speaker's replies,</text>
+          <text class="s" x="30" y="92">or the thinker's if none</text>
+
+          <rect class="lead" x="250" y="16" width="300" height="86" rx="6"/>
+          <text class="t" x="264" y="40">The speaker</text>
+          <text class="s" x="264" y="60">optional: a Claude model that replies</text>
+          <text class="s" x="264" y="76">quickly and works with the thinker</text>
+
+          <line class="ln" x1="192" y1="42" x2="248" y2="42" marker-end="url(#a1)"/>
+          <text class="lb" x="198" y="36">a message</text>
+          <line class="ln" x1="248" y1="78" x2="194" y2="78" marker-end="url(#a1)"/>
+          <text class="lb" x="198" y="94">a reply</text>
+
+          <line class="ln" x1="330" y1="104" x2="330" y2="148" marker-end="url(#a1)"/>
+          <text class="lb" x="336" y="130">forwards, discusses</text>
+          <line class="ln" x1="480" y1="148" x2="480" y2="104" marker-end="url(#a1)"/>
+          <text class="lb" x="486" y="124">discusses;</text>
+          <text class="lb" x="486" y="137">that it stopped</text>
+
+          <rect class="box" x="250" y="150" width="300" height="152" rx="6"/>
+          <text class="t" x="264" y="174">The thinker</text>
+          <text class="s" x="264" y="194">DeepSeek V4.1 Flash; its reasoning is visible</text>
+          <text class="s" x="264" y="210">and is what memory is made from</text>
+          <line class="rule" x1="264" y1="238" x2="536" y2="238"/>
+          <text class="mn" x="264" y="256">read grep glob list edit write shell</text>
+          <text class="s" x="264" y="272">and its own: note, open, discuss, share,</text>
+          <text class="s" x="264" y="288">acknowledge, dismiss, recall; most take a cue</text>
+
+          <rect class="box" x="16" y="184" width="176" height="84" rx="6"/>
+          <text class="t2" x="30" y="206">Its container</text>
+          <text class="s" x="30" y="226">where its tools run; holds</text>
+          <text class="s" x="30" y="242">the folders it is given</text>
+          <text class="s" x="30" y="258">and its notes</text>
+          <line class="ln" x1="194" y1="226" x2="248" y2="226" marker-start="url(#a1)" marker-end="url(#a1)"/>
+          <text class="lb" x="200" y="218">tools</text>
+
+          <rect class="box" x="640" y="150" width="224" height="152" rx="6"/>
+          <text class="t" x="654" y="174">The curator</text>
+          <text class="s" x="654" y="194">picks the memories to show:</text>
+          <text class="s" x="654" y="210">a view at each cut, small looks</text>
+          <text class="s" x="654" y="226">between, answers to recall</text>
+          <text class="s" x="654" y="250">code, not a model</text>
+          <line class="ln" x1="638" y1="192" x2="552" y2="192" marker-end="url(#a1)"/>
+          <text class="lb" x="560" y="184">a view</text>
+          <line class="ln" x1="552" y1="262" x2="638" y2="262" marker-end="url(#a1)"/>
+          <text class="lb" x="558" y="254">what it is</text>
+          <text class="lb" x="558" y="280">doing; a recall</text>
+
+          <line class="ln" x1="400" y1="304" x2="400" y2="352" marker-end="url(#a1)"/>
+          <text class="lb" x="408" y="326">its thinking, region by region;</text>
+          <text class="lb" x="408" y="340">each source met for the first time</text>
+
+          <rect class="frame" x="16" y="354" width="606" height="124" rx="6"/>
+          <text class="t" x="30" y="376">Behind the thinker</text>
+          <text class="s" x="168" y="376">models on OpenRouter and Claude</text>
+          <rect class="learn" x="30" y="388" width="176" height="78" rx="5"/>
+          <text class="t2" x="42" y="408">First readings</text>
+          <text class="s" x="42" y="426">a short look at each new</text>
+          <text class="s" x="42" y="442">source, several at once</text>
+          <rect class="learn" x="218" y="388" width="226" height="78" rx="5"/>
+          <text class="t2" x="230" y="408">Learning</text>
+          <text class="s" x="230" y="426">each region, written in order:</text>
+          <text class="s" x="230" y="442">Record (jot, then file), Link,</text>
+          <text class="s" x="230" y="458">Reinforce, summaries, the write</text>
+          <rect class="learn" x="456" y="388" width="154" height="78" rx="5"/>
+          <text class="t2" x="468" y="408">Front summaries</text>
+          <text class="s" x="468" y="426">each region in brief,</text>
+          <text class="s" x="468" y="442">to stand in its place</text>
+          <text class="s" x="468" y="458">once it is cut</text>
+
+          <rect class="dream" x="680" y="354" width="184" height="124" rx="6"/>
+          <text class="t" x="694" y="376">The dreamer</text>
+          <text class="s" x="694" y="396">every four settled regions,</text>
+          <text class="s" x="694" y="412">looks over their</text>
+          <text class="s" x="694" y="428">memories and those</text>
+          <text class="s" x="694" y="444">around them, and tidies</text>
+          <text class="s" x="694" y="460">them with its tools</text>
+
+          <line class="ln" x1="330" y1="468" x2="330" y2="514" marker-end="url(#a1)"/>
+          <text class="lb" x="338" y="496">writes</text>
+          <line class="ln" x1="772" y1="480" x2="772" y2="514" marker-start="url(#a1)" marker-end="url(#a1)"/>
+          <text class="lb" x="780" y="500">changes</text>
+          <line class="ln" x1="651" y1="514" x2="651" y2="304" marker-end="url(#a1)"/>
+          <text class="lb end" x="645" y="340">reads</text>
+
+          <rect class="store" x="16" y="516" width="848" height="40" rx="6"/>
+          <text class="t" x="30" y="541">The store</text>
+          <text class="s" x="112" y="541">memories, their entries, and the links between them</text>
+        </svg>

@@ -1,0 +1,1291 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Ramble: Flow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  /* A lab-notebook sheet, as the other status pages: one column, each section a picture first and a few short lines
+   after it. No web fonts: the system's own, so the page makes no request of its own. */
+  :root {
+    --bg: #f6f7f8;
+    --surface: #ffffff;
+    --fg: #1d2329;
+    --muted: #5d6874;
+    --rule: #dde2e7;
+    --accent: #2f6f73;
+    --accent-soft: #e3efef;
+    --run: #7d5600;
+    --run-soft: #fbf1d9;
+    --done: #2f6b3f;
+    --done-soft: #e2f0e5;
+    --wait: #6b4f8a;
+    --wait-soft: #eee7f6;
+    --stop: #a3342b;
+    --stop-soft: #f8e4e1;
+    --display:
+      'Avenir Next Condensed', 'Arial Narrow', system-ui, -apple-system,
+      'Segoe UI', sans-serif;
+    --body:
+      system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #12171b;
+      --surface: #192026;
+      --fg: #e3e8ec;
+      --muted: #9aa6b1;
+      --rule: #2a333b;
+      --accent: #7cc1c4;
+      --accent-soft: #1d3234;
+      --run: #e5b45a;
+      --run-soft: #352b17;
+      --done: #8fcf9c;
+      --done-soft: #1c3022;
+      --wait: #c3a8e3;
+      --wait-soft: #2a2236;
+      --stop: #f0948a;
+      --stop-soft: #3a201d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #12171b;
+    --surface: #192026;
+    --fg: #e3e8ec;
+    --muted: #9aa6b1;
+    --rule: #2a333b;
+    --accent: #7cc1c4;
+    --accent-soft: #1d3234;
+    --run: #e5b45a;
+    --run-soft: #352b17;
+    --done: #8fcf9c;
+    --done-soft: #1c3022;
+    --wait: #c3a8e3;
+    --wait-soft: #2a2236;
+    --stop: #f0948a;
+    --stop-soft: #3a201d;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+  .page {
+    max-width: 58rem;
+    margin: 0 auto;
+    padding-block: 2rem 4rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    gap: 2.6rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.1;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.3rem;
+    margin: 0;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+  h2 .n {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-right: 0.5rem;
+  }
+  h3 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1rem;
+    margin: 0.2rem 0 0;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  p {
+    margin: 0;
+    max-width: 68ch;
+  }
+  .lede {
+    color: var(--muted);
+    font-size: 1.02rem;
+  }
+  .ask {
+    font-size: 1.02rem;
+  }
+  section {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  ol,
+  ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  li {
+    max-width: 68ch;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0 0.25em;
+    overflow-wrap: anywhere;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.85rem;
+    display: grid;
+    gap: 0.3rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1rem;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    font-size: 0.92rem;
+  }
+  .cap {
+    color: var(--muted);
+    font-size: 0.88rem;
+    max-width: 72ch;
+  }
+  .note {
+    border-left: 3px solid var(--run);
+    background: var(--run-soft);
+    padding: 0.5rem 0.8rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.92rem;
+  }
+  .note p {
+    max-width: none;
+  }
+  .coming {
+    border-left: 3px dashed var(--muted);
+    background: var(--surface);
+    padding: 0.55rem 0.85rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.92rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  /* The marks: what has run where. */
+  .mk {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0 0.4rem;
+    border-radius: 3px;
+    border: 1px solid;
+    vertical-align: 0.12em;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .mk.live {
+    color: var(--done);
+    background: var(--done-soft);
+  }
+  .mk.reh {
+    color: var(--wait);
+    background: var(--wait-soft);
+  }
+  .mk.soon {
+    color: var(--muted);
+    background: var(--bg);
+    border-style: dashed;
+  }
+
+  /* The words: a short glossary the rest of the page leans on. */
+  .words {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: 0.55rem 0.9rem;
+    margin: 0;
+  }
+  .words div {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.5rem 0.7rem;
+  }
+  .words dt {
+    font-family: var(--display);
+    font-weight: 600;
+  }
+  .words dd {
+    margin: 0.1rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* The drawings: inline SVG coloured from the same tokens, so they read in light and dark alike. Wide ones scroll
+   sideways inside their frame on a narrow screen; each has its steps in plain text beside it. */
+  figure {
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .dg-wrap {
+    overflow-x: auto;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dg {
+    display: block;
+    width: 100%;
+    min-width: 700px;
+    height: auto;
+  }
+  .dg text {
+    font-family: var(--body);
+    font-size: 12px;
+    fill: var(--fg);
+  }
+  .dg .t {
+    font-family: var(--display);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .dg .t2 {
+    font-family: var(--display);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .dg .s {
+    font-size: 11.5px;
+    fill: var(--muted);
+  }
+  .dg .lb {
+    font-size: 11px;
+    fill: var(--muted);
+    font-style: italic;
+  }
+  .dg .mn {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    fill: var(--accent);
+  }
+  .dg .mid {
+    text-anchor: middle;
+  }
+  .dg .end {
+    text-anchor: end;
+  }
+  .dg .box {
+    fill: var(--surface);
+    stroke: var(--rule);
+    stroke-width: 1.2;
+  }
+  .dg .lead {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .dg .who {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1.2;
+  }
+  .dg .soft {
+    fill: var(--bg);
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  .dg .lane {
+    fill: var(--surface);
+    stroke: none;
+  }
+  .dg .frame {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .dg .store {
+    fill: var(--surface);
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+  .dg .sum {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .dg .rule {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  .dg .ln {
+    stroke: var(--muted);
+    stroke-width: 1.4;
+    fill: none;
+  }
+  .dg .ln.dash {
+    stroke-dasharray: 5 4;
+  }
+  .dg .ln.acc {
+    stroke: var(--accent);
+  }
+  .dg .tick {
+    stroke: var(--fg);
+    stroke-width: 1.6;
+  }
+  .dg .hd {
+    fill: var(--muted);
+  }
+  .dg .hda {
+    fill: var(--accent);
+  }
+  .dg .work {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .dg .learn {
+    fill: var(--done-soft);
+    stroke: var(--done);
+    stroke-width: 1;
+  }
+  .dg .dream {
+    fill: var(--wait-soft);
+    stroke: var(--wait);
+    stroke-width: 1;
+  }
+  .dg .waiting {
+    fill: url(#hatch);
+    stroke: var(--run);
+    stroke-width: 1;
+  }
+  .dg .hatchline {
+    stroke: var(--run);
+    stroke-width: 1.2;
+  }
+  .dg .waitbg {
+    fill: var(--run-soft);
+  }
+  .dg .wt {
+    fill: var(--run);
+  }
+  .dg .gone {
+    fill: var(--bg);
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .dg .dot {
+    fill: var(--accent);
+  }
+  .dg .dot-t {
+    fill: var(--surface);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+  }
+
+  /* Flows written as cards: across on a wide screen, down on a narrow one. */
+  .flow {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+    counter-reset: f;
+  }
+  .flow > li {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.6rem 0.7rem;
+    font-size: 0.88rem;
+    max-width: none;
+  }
+  .flow > li.lead {
+    border: 2px solid var(--accent);
+  }
+  .flow > li.learnc {
+    border-color: var(--done);
+  }
+  .flow > li.dreamc {
+    border-color: var(--wait);
+  }
+  .flow > li b {
+    display: block;
+    font-family: var(--display);
+    font-size: 0.98rem;
+    margin-bottom: 0.15rem;
+  }
+  .flow > li span {
+    color: var(--muted);
+  }
+  .flow > li:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -1.15rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  .flow > li .pair {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .flow > li .pair > div {
+    border-top: 1px dashed var(--rule);
+    padding-top: 0.3rem;
+  }
+  .flow > li .pair > div:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  @media (max-width: 760px) {
+    .flow {
+      grid-auto-flow: row;
+      gap: 1.2rem;
+    }
+    .flow > li:not(:last-child)::after {
+      content: '↓';
+      right: auto;
+      left: 1rem;
+      top: auto;
+      bottom: -1.2rem;
+      transform: none;
+    }
+  }
+
+  /* What the thinker is sent: a stack in plain HTML, so it reflows. */
+  .stack {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .stack .grp {
+    border: 1px dashed var(--muted);
+    border-radius: 6px;
+    padding: 0.55rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .stack .grp > .lbl {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .stack .it {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: 0.3rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.9rem;
+  }
+  .stack .it.sumc {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .stack .it.lead {
+    border: 2px solid var(--accent);
+  }
+  .stack .it b {
+    font-family: var(--display);
+  }
+  .stack .it span {
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .stack .it {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 0.8rem 1.4rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.7rem 0.85rem;
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+  }
+  .card h3 {
+    margin: 0;
+    color: var(--fg);
+  }
+  .card ul {
+    font-size: 0.9rem;
+  }
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    font-size: 0.9rem;
+    padding: 0;
+    list-style: none;
+  }
+</style>
+<div class="page">
+  <header>
+    <h1>Flow</h1>
+  </header>
+
+  <section id="parts">
+    <h2>Overview</h2>
+    <figure>
+      <div class="dg-wrap">
+        <svg
+          class="dg"
+          viewBox="0 0 880 566"
+          role="img"
+          aria-labelledby="d1t d1d"
+        >
+          <title id="d1t">
+            The parts of Ramble and what passes between them
+          </title>
+          <desc id="d1d">
+            The chat talks with the speaker where there is one, else with the
+            thinker itself. The speaker forwards messages to the thinker and the
+            two discuss. The thinker works with its tools in its own container.
+            The curator gives the thinker a view of memories at each cut, a
+            small look between views, and answers its recalls and its cues.
+            Behind the thinker, first readings, learning and front summaries
+            turn its thinking into memories in the store. The dreamer tends the
+            store, a look each time four more learned regions have fallen well
+            behind the thinker. The curator reads the store.
+          </desc>
+          <defs>
+            <marker
+              id="a1"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="hd" />
+            </marker>
+          </defs>
+
+          <rect class="who" x="16" y="16" width="176" height="86" rx="6" />
+          <text class="t" x="30" y="40">The chat</text>
+          <text class="s" x="30" y="60">people write here; they</text>
+          <text class="s" x="30" y="76">see the speaker's replies,</text>
+          <text class="s" x="30" y="92">or the thinker's if none</text>
+
+          <rect class="lead" x="250" y="16" width="300" height="86" rx="6" />
+          <text class="t" x="264" y="40">The speaker</text>
+          <text class="s" x="264" y="60">
+            optional: a Claude model that replies
+          </text>
+          <text class="s" x="264" y="76">
+            quickly and works with the thinker
+          </text>
+
+          <line
+            class="ln"
+            x1="192"
+            y1="42"
+            x2="248"
+            y2="42"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="198" y="36">a message</text>
+          <line
+            class="ln"
+            x1="248"
+            y1="78"
+            x2="194"
+            y2="78"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="198" y="94">a reply</text>
+
+          <line
+            class="ln"
+            x1="330"
+            y1="104"
+            x2="330"
+            y2="148"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="336" y="130">forwards, discusses</text>
+          <line
+            class="ln"
+            x1="480"
+            y1="148"
+            x2="480"
+            y2="104"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="486" y="124">discusses;</text>
+          <text class="lb" x="486" y="137">that it stopped</text>
+
+          <rect class="box" x="250" y="150" width="300" height="152" rx="6" />
+          <text class="t" x="264" y="174">The thinker</text>
+          <text class="s" x="264" y="194">
+            DeepSeek V4.1 Flash; its reasoning is visible
+          </text>
+          <text class="s" x="264" y="210">and is what memory is made from</text>
+          <line class="rule" x1="264" y1="238" x2="536" y2="238" />
+          <text class="mn" x="264" y="256">
+            read grep glob list edit write shell
+          </text>
+          <text class="s" x="264" y="272">
+            and its own: note, open, discuss, share,
+          </text>
+          <text class="s" x="264" y="288">
+            acknowledge, dismiss, recall; most take a cue
+          </text>
+
+          <rect class="box" x="16" y="184" width="176" height="84" rx="6" />
+          <text class="t2" x="30" y="206">Its container</text>
+          <text class="s" x="30" y="226">where its tools run; holds</text>
+          <text class="s" x="30" y="242">the folders it is given</text>
+          <text class="s" x="30" y="258">and its notes</text>
+          <line
+            class="ln"
+            x1="194"
+            y1="226"
+            x2="248"
+            y2="226"
+            marker-start="url(#a1)"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="200" y="218">tools</text>
+
+          <rect class="box" x="640" y="150" width="224" height="152" rx="6" />
+          <text class="t" x="654" y="174">The curator</text>
+          <text class="s" x="654" y="194">picks the memories to show:</text>
+          <text class="s" x="654" y="210">a view at each cut, small looks</text>
+          <text class="s" x="654" y="226">between, answers to recall</text>
+          <text class="s" x="654" y="250">code, not a model</text>
+          <line
+            class="ln"
+            x1="638"
+            y1="192"
+            x2="552"
+            y2="192"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="560" y="184">a view</text>
+          <line
+            class="ln"
+            x1="552"
+            y1="262"
+            x2="638"
+            y2="262"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="558" y="254">what it is</text>
+          <text class="lb" x="558" y="280">doing; a recall</text>
+
+          <line
+            class="ln"
+            x1="400"
+            y1="304"
+            x2="400"
+            y2="352"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="408" y="326">
+            its thinking, region by region;
+          </text>
+          <text class="lb" x="408" y="340">
+            each source met for the first time
+          </text>
+
+          <rect class="frame" x="16" y="354" width="606" height="124" rx="6" />
+          <text class="t" x="30" y="376">Behind the thinker</text>
+          <text class="s" x="168" y="376">models on OpenRouter and Claude</text>
+          <rect class="learn" x="30" y="388" width="176" height="78" rx="5" />
+          <text class="t2" x="42" y="408">First readings</text>
+          <text class="s" x="42" y="426">a short look at each new</text>
+          <text class="s" x="42" y="442">source, several at once</text>
+          <rect class="learn" x="218" y="388" width="226" height="78" rx="5" />
+          <text class="t2" x="230" y="408">Learning</text>
+          <text class="s" x="230" y="426">each region, written in order:</text>
+          <text class="s" x="230" y="442">Record (jot, then file), Link,</text>
+          <text class="s" x="230" y="458">Reinforce, summaries, the write</text>
+          <rect class="learn" x="456" y="388" width="154" height="78" rx="5" />
+          <text class="t2" x="468" y="408">Front summaries</text>
+          <text class="s" x="468" y="426">each region in brief,</text>
+          <text class="s" x="468" y="442">to stand in its place</text>
+          <text class="s" x="468" y="458">once it is cut</text>
+
+          <rect class="dream" x="680" y="354" width="184" height="124" rx="6" />
+          <text class="t" x="694" y="376">The dreamer</text>
+          <text class="s" x="694" y="396">every four settled regions,</text>
+          <text class="s" x="694" y="412">looks over their</text>
+          <text class="s" x="694" y="428">memories and those</text>
+          <text class="s" x="694" y="444">around them, and tidies</text>
+          <text class="s" x="694" y="460">them with its tools</text>
+
+          <line
+            class="ln"
+            x1="330"
+            y1="468"
+            x2="330"
+            y2="514"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="338" y="496">writes</text>
+          <line
+            class="ln"
+            x1="772"
+            y1="480"
+            x2="772"
+            y2="514"
+            marker-start="url(#a1)"
+            marker-end="url(#a1)"
+          />
+          <text class="lb" x="780" y="500">changes</text>
+          <line
+            class="ln"
+            x1="651"
+            y1="514"
+            x2="651"
+            y2="304"
+            marker-end="url(#a1)"
+          />
+          <text class="lb end" x="645" y="340">reads</text>
+
+          <rect class="store" x="16" y="516" width="848" height="40" rx="6" />
+          <text class="t" x="30" y="541">The store</text>
+          <text class="s" x="112" y="541">
+            memories, their entries, and the links between them
+          </text>
+        </svg>
+      </div>
+    </figure>
+    <dl class="words" aria-label="Words used here">
+      <div>
+        <dt>Source</dt>
+        <dd>Anything the thinker met: a file, a message, a result, etc.</dd>
+      </div>
+      <div>
+        <dt>Region</dt>
+        <dd>
+          A stretch of its context, learned, then stored as an "experience"
+          memory.
+        </dd>
+      </div>
+      <div>
+        <dt>Cut</dt>
+        <dd>The oldest regions leave its context, once learned.</dd>
+      </div>
+      <div>
+        <dt>Memory</dt>
+        <dd>
+          Collection of entries, describing an overall concept/entity/file/etc.
+        </dd>
+      </div>
+      <div>
+        <dt>Entry</dt>
+        <dd>A momentary experience. A short line.</dd>
+      </div>
+      <div>
+        <dt>View</dt>
+        <dd>A group of memories presented to the thinker.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="region">
+    <h2>Overall learning process</h2>
+    <p>
+      The thinker's context is cut into chunks/regions. These are processed,
+      linked, and stored. Then, said region is cut from the start of the context
+      (along with the summary preceeding it) and its own summary takes its place
+      in the context. The region that was then cut is added to the thinker's
+      recent history, pushing the oldest entry out and freeing it to appear in
+      memory generally.
+    </p>
+    <figure>
+      <div class="dg-wrap">
+        <svg
+          class="dg"
+          viewBox="0 0 880 334"
+          role="img"
+          aria-labelledby="d4t d4d"
+        >
+          <title id="d4t">
+            The thinker's context before and after a cut, and where each part of
+            the cut goes
+          </title>
+          <desc id="d4d">
+            Before the cut the thinking holds a summary at the front, regions 1
+            to 4, region 5 and the live block. Regions 1 to 3 are learned;
+            region 4 is being learned. The thinker has thought past regions 1 to
+            4; the newest two of those, regions 3 and 4, are never asked of and
+            stay. The hold read lets regions 1 and 2 go, a chain big enough to
+            cut. After the cut, region 2's front summary stands at the front,
+            followed by regions 3, 4 and 5 and the live block. The memories of
+            the cut regions join the recent history. What the cut regions held
+            that the thinker still has, such as files it read, joins its
+            sources. A new view is made. Everything cut stays in the store.
+          </desc>
+          <defs>
+            <marker
+              id="a4"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="hd" />
+            </marker>
+          </defs>
+          <text class="t2" x="16" y="26">
+            Thinker's Context (Before the cut)
+          </text>
+          <rect class="sum" x="16" y="38" width="70" height="34" rx="3" />
+          <text class="s mid" x="51" y="59">summary</text>
+          <rect class="learn" x="92" y="38" width="92" height="34" rx="3" />
+          <text class="s mid" x="138" y="59">region 1 ✓</text>
+          <rect class="learn" x="188" y="38" width="92" height="34" rx="3" />
+          <text class="s mid" x="234" y="59">region 2 ✓</text>
+          <rect class="learn" x="284" y="38" width="92" height="34" rx="3" />
+          <text class="s mid" x="330" y="59">region 3 ✓</text>
+          <rect class="waiting" x="380" y="38" width="92" height="34" />
+          <text class="s mid" x="426" y="59">region 4 …</text>
+          <rect class="box" x="478" y="38" width="92" height="34" rx="3" />
+          <text class="s mid" x="524" y="59">region 5</text>
+          <rect class="frame" x="576" y="38" width="80" height="34" rx="3" />
+          <text class="s mid" x="616" y="59">live</text>
+          <path class="ln" d="M92 80 V88 H280 V80" />
+          <text class="lb" x="92" y="102">the oldest regions, ready to go</text>
+          <text class="lb" x="284" y="102">
+            regions 3 and 4, the newest two finished, always stay
+          </text>
+          <text class="s" x="672" y="52">✓ learned</text>
+          <text class="s" x="672" y="68">… being learned</text>
+
+          <line
+            class="ln"
+            x1="138"
+            y1="110"
+            x2="138"
+            y2="146"
+            marker-end="url(#a4)"
+          />
+          <text class="lb" x="146" y="140">cut, once they are learned</text>
+
+          <text class="t2" x="16" y="166">
+            Thinker's Context (After the cut)
+          </text>
+          <rect class="sum" x="16" y="178" width="150" height="34" rx="3" />
+          <text class="s mid" x="91" y="199">summary of region 2</text>
+          <rect class="learn" x="172" y="178" width="92" height="34" rx="3" />
+          <text class="s mid" x="218" y="199">region 3 ✓</text>
+          <rect class="waiting" x="268" y="178" width="92" height="34" />
+          <text class="s mid" x="314" y="199">region 4 …</text>
+          <rect class="box" x="364" y="178" width="92" height="34" rx="3" />
+          <text class="s mid" x="410" y="199">region 5</text>
+          <rect class="frame" x="460" y="178" width="80" height="34" rx="3" />
+          <text class="s mid" x="500" y="199">live</text>
+          <rect class="lead" x="546" y="178" width="92" height="34" rx="3" />
+          <text class="s mid" x="592" y="199">new view</text>
+
+          <rect class="soft" x="16" y="242" width="270" height="78" rx="5" />
+          <text class="t2" x="28" y="262">The recent history</text>
+          <text class="s" x="28" y="280">
+            the memories of the region at the front
+          </text>
+          <text class="s" x="28" y="296">
+            and up to five regions cut before it,
+          </text>
+          <text class="s" x="28" y="312">in order</text>
+          <rect class="soft" x="300" y="242" width="270" height="78" rx="5" />
+          <text class="t2" x="312" y="262">Its sources</text>
+          <text class="s" x="312" y="280">
+            files, results and messages the cut
+          </text>
+          <text class="s" x="312" y="296">
+            regions held that it has not dismissed,
+          </text>
+          <text class="s" x="312" y="312">each with its memory beside it</text>
+          <rect class="store" x="584" y="242" width="280" height="78" rx="5" />
+          <text class="t2" x="596" y="262">The store</text>
+          <text class="s" x="596" y="280">everything learned from the cut</text>
+          <text class="s" x="596" y="296">
+            regions, there to come back in a
+          </text>
+          <text class="s" x="596" y="312">later view or a recall</text>
+          <text class="t2" x="16" y="232">Where the cut regions go</text>
+        </svg>
+      </div>
+    </figure>
+    <h3>Learning/processing a region</h3>
+    <p>
+      Each cut region is processed with all the memories, sources, and recent
+      history the thinker had visible at the time the region was generated.
+      Everything after this is not made visible to the learning steps. Learning
+      aims to record experiences. This harness relies on not judging truth,
+      that's the model's job when presented with its own experience back to
+      understand that experience. Hence, nothing here corrects anything, and
+      nothing is propogated etc. All of this attempts to allow the thinker to
+      hold seemingly contradictary thoughts/memories simultaneously.
+    </p>
+    <ol class="flow" aria-label="Learning one region, in order">
+      <li class="learnc">
+        <b>Jot</b
+        ><span
+          >Turns the region into a series of lines representing what the thinker
+          experienced</span
+        >
+      </li>
+      <li class="learnc">
+        <b>File</b
+        ><span
+          >New memories are formed, and each entry from the prior step is linked
+          to at least one memory in view</span
+        >
+      </li>
+      <li class="learnc">
+        <b>Link</b
+        ><span
+          >Grouping related memories/entries, marking which memories were likely
+          used by or impactful upon this region</span
+        >
+      </li>
+      <li class="learnc">
+        <b>Summarise</b
+        ><span>All new or modified memories have summaries generated</span>
+      </li>
+    </ol>
+  </section>
+
+  <section id="view">
+    <h2>Querying memories</h2>
+    <p class="cap">
+      Everything after asking a side-chat of the thinker for text to embed is
+      code only. The thinker can initiate this with
+      <code>recall</code>, otherwise it occurs semi-refularly with a budget of
+      30k tokens, and regularly inbewteen at a lower budget of 3k tokens.
+      Equally, the thinker can provide text to embed on most of its tool calls
+      under <code>cue</code>, added as a stop-gap since the thinker doesn't tend
+      to call recall naturally on its own.
+    </p>
+    <ol class="flow" aria-label="Making a view, in order">
+      <li class="lead">
+        <b>Ask</b
+        ><span
+          >At regular intervals, an offshoot of the thinker is asked what it's
+          doing, looking for, etc.</span
+        >
+      </li>
+      <li class="">
+        <b>Roots</b
+        ><span
+          >Its answer is embedded, and used alongside its current state (as
+          interpreted by the local model) to find the closest memories by these
+          metrics.</span
+        >
+      </li>
+      <li class="">
+        <b>Walks</b
+        ><span
+          >These metrics, plus several modifiers (e.g. logarithmic-ish time
+          since it was made/used) direct where the view expands from these
+          roots</span
+        >
+      </li>
+      <li class="">
+        <b>Rank and fit</b
+        ><span
+          >All roots and walked memories are weighted and ranked, forming a view
+          within budget (lowering detail for lower ranked memories, some are cut
+          out for the budget to fit)</span
+        >
+      </li>
+      <li class="lead">
+        <b>View</b
+        ><span
+          >Appended within a system message to the thinker's context. Doesn't
+          break cache</span
+        >
+      </li>
+    </ol>
+  </section>
+
+  <section id="dreamer">
+    <h2>The dreamer</h2>
+    <p>
+      Short agentic work with no thinker context visible. Works on memories
+      themselves, fixing grammar, shortening huge memories into gists or
+      splitting them out, etc.
+    </p>
+    <ol class="flow" aria-label="A dreamer's look, in order">
+      <li class="dreamc">
+        <b>Due</b
+        ><span
+          >Runs every time four regions are cut from the thinker's context. Uses
+          these as roots (see Querying Memories).</span
+        >
+      </li>
+      <li class="dreamc">
+        <b>Gather</b
+        ><span
+          >Runs curation on these roots, higher budget than normal at 60k.</span
+        >
+      </li>
+      <li class="dreamc">
+        <b>Tidy</b
+        ><span
+          >Merge, shorten, link, forget. Can <code>explore</code> (basically a
+          renamed version of <code>recall</code>)</span
+        >
+      </li>
+    </ol>
+    <p class="cap">
+      It tidies; it does not correct. We want the thinker to be able to learn
+      from its mistakes. Everything tries to push the dreamer to remain faithful
+      and not change stuff except for allowing some detail to slip over time.
+    </p>
+  </section>
+
+  <section id="beside">
+    <h2>Concurrency</h2>
+    <p>
+      A rough diagram to show that basically, everything runs simultaneously.
+      The thinker, the speaker, learning, dreaming, all of it. The only thing
+      that pauses the harness is when the thinker's context has grown enough
+      that there's a bunch of regions that can get cut out at once. At this
+      point, it pauses, waits for them to be learned, and cuts them out.
+    </p>
+    <figure>
+      <div class="dg-wrap">
+        <svg
+          class="dg"
+          viewBox="0 0 880 496"
+          role="img"
+          aria-labelledby="d3t d3d"
+        >
+          <title id="d3t">
+            The loops over time: what runs at once, and the few places one waits
+            for another
+          </title>
+          <desc id="d3d">
+            The speaker takes turns whenever something reaches it. The thinker
+            works continuously; when a block grows big enough the cutter is
+            asked in the background where it may close, and the thinker goes on
+            meanwhile. Behind it, first readings run several at once, and
+            regions are learned overlapped: each begins once the thinker has
+            gone on past it and the region before is filed, and they are written
+            in order, each with its front summary made beside it. At a cut the
+            thinker is asked what it is doing, then waits until the regions
+            being cut, here 1 and 2, are learned, then is cut and given a new
+            view. A dreamer's look, begun when enough regions had settled at an
+            earlier cut, runs beside learning; its changes wait until the
+            thinker has its new view.
+          </desc>
+          <defs>
+            <marker
+              id="a3"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="hd" />
+            </marker>
+            <pattern
+              id="hatch"
+              patternUnits="userSpaceOnUse"
+              width="6"
+              height="6"
+              patternTransform="rotate(45)"
+            >
+              <rect width="6" height="6" class="waitbg" />
+              <line x1="0" y1="0" x2="0" y2="6" class="hatchline" />
+            </pattern>
+          </defs>
+
+          <!-- lanes -->
+          <rect class="lane" x="128" y="16" width="744" height="44" rx="4" />
+          <rect class="lane" x="128" y="72" width="744" height="92" rx="4" />
+          <rect class="lane" x="128" y="176" width="744" height="58" rx="4" />
+          <rect class="lane" x="128" y="246" width="744" height="72" rx="4" />
+          <rect class="lane" x="128" y="330" width="744" height="34" rx="4" />
+          <rect class="lane" x="128" y="376" width="744" height="44" rx="4" />
+          <text class="t2" x="16" y="43">The speaker</text>
+          <text class="t2" x="16" y="114">The thinker</text>
+          <text class="t2" x="16" y="202">First readings</text>
+          <text class="s" x="16" y="218">several at once</text>
+          <text class="t2" x="16" y="278">Learning</text>
+          <text class="s" x="16" y="294">overlapped</text>
+          <text class="t2" x="16" y="352">Front summaries</text>
+          <text class="t2" x="16" y="396">The dreamer</text>
+          <text class="s" x="16" y="412">every four settled</text>
+
+          <!-- speaker turns -->
+          <rect class="work" x="150" y="28" width="40" height="20" rx="3" />
+          <rect class="work" x="452" y="28" width="34" height="20" rx="3" />
+          <rect class="work" x="790" y="28" width="40" height="20" rx="3" />
+          <text class="s" x="196" y="42">a turn</text>
+          <path class="ln dash" d="M190 48 V92" marker-end="url(#a3)" />
+          <path class="ln dash" d="M446 92 V50" marker-end="url(#a3)" />
+          <path class="ln dash" d="M784 92 V50" marker-end="url(#a3)" />
+
+          <!-- thinker: working on through each block's close; one wait, at the cut -->
+          <rect class="work" x="150" y="96" width="478" height="22" rx="3" />
+          <rect class="sum" x="638" y="96" width="30" height="22" rx="3" />
+          <rect class="waiting" x="668" y="96" width="44" height="22" />
+          <rect class="sum" x="712" y="96" width="24" height="22" rx="3" />
+          <rect class="work" x="736" y="96" width="124" height="22" rx="3" />
+          <!-- block closes -->
+          <line class="tick" x1="230" y1="88" x2="230" y2="126" />
+          <line class="tick" x1="328" y1="88" x2="328" y2="126" />
+          <line class="tick" x1="428" y1="88" x2="428" y2="126" />
+          <line class="tick" x1="528" y1="88" x2="528" y2="126" />
+          <line class="tick" x1="628" y1="88" x2="628" y2="126" />
+          <text class="lb" x="236" y="86">
+            a small model marks where each ends
+          </text>
+          <text class="s mid" x="190" y="111">region 1</text>
+          <text class="s mid" x="279" y="111">region 2</text>
+          <text class="s mid" x="378" y="111">region 3</text>
+          <text class="s mid" x="478" y="111">region 4</text>
+          <text class="s mid" x="578" y="111">region 5</text>
+          <text class="s mid" x="798" y="111">goes on</text>
+          <text class="lb" x="600" y="140">pause, tidy</text>
+          <path class="ln" d="M652 130 V120" />
+          <text class="lb wt" x="666" y="154">waits for region 2</text>
+          <path class="ln" d="M690 144 V120" />
+          <text class="lb" x="740" y="140">cut, new view</text>
+          <path class="ln" d="M724 130 V120" />
+
+          <!-- first readings -->
+          <rect class="learn" x="166" y="186" width="56" height="16" rx="3" />
+          <rect class="learn" x="176" y="208" width="56" height="16" rx="3" />
+          <rect class="learn" x="300" y="186" width="50" height="16" rx="3" />
+          <rect class="learn" x="410" y="208" width="60" height="16" rx="3" />
+          <rect class="learn" x="470" y="186" width="48" height="16" rx="3" />
+          <rect class="learn" x="580" y="208" width="54" height="16" rx="3" />
+          <rect class="learn" x="760" y="186" width="60" height="16" rx="3" />
+
+          <!-- learning: each begun once the one before is filed, written in order -->
+          <rect class="learn" x="246" y="252" width="224" height="18" rx="3" />
+          <text class="s mid" x="358" y="265">region 1</text>
+          <rect class="learn" x="344" y="274" width="368" height="18" rx="3" />
+          <text class="s mid" x="528" y="287">region 2</text>
+          <rect class="learn" x="444" y="296" width="316" height="18" rx="3" />
+          <text class="s mid" x="602" y="309">region 3</text>
+          <rect class="learn" x="544" y="252" width="268" height="18" rx="3" />
+          <text class="s mid" x="678" y="265">region 4</text>
+          <rect class="learn" x="764" y="274" width="96" height="18" rx="3" />
+          <text class="s mid" x="812" y="287">region 5</text>
+          <path class="ln dash" d="M244 120 V254" marker-end="url(#a3)" />
+          <text class="lb end" x="238" y="244">
+            once the thinker has gone on
+          </text>
+
+          <!-- summaries -->
+          <rect class="sum" x="246" y="338" width="44" height="18" rx="3" />
+          <rect class="sum" x="344" y="338" width="44" height="18" rx="3" />
+          <rect class="sum" x="444" y="338" width="44" height="18" rx="3" />
+          <rect class="sum" x="544" y="338" width="50" height="18" rx="3" />
+          <rect class="sum" x="764" y="338" width="44" height="18" rx="3" />
+          <text class="lb" x="604" y="352">beside its learning</text>
+
+          <!-- dreamer: a look from before, whose changes are held at the cut -->
+          <rect class="dream" x="520" y="386" width="170" height="24" rx="3" />
+          <text class="s mid" x="605" y="402">a look</text>
+          <rect class="waiting" x="690" y="386" width="46" height="24" />
+          <text class="lb end" x="512" y="402">over earlier regions</text>
+          <text class="lb wt" x="742" y="402">held until the view</text>
+
+          <!-- the wait, as a band -->
+          <line class="ln dash" x1="712" y1="160" x2="712" y2="432" />
+          <text class="lb mid" x="712" y="446">region 2 learned</text>
+
+          <!-- legend -->
+          <rect class="work" x="128" y="462" width="18" height="12" rx="2" />
+          <text class="s" x="152" y="472">the thinker or speaker working</text>
+          <rect class="learn" x="340" y="462" width="18" height="12" rx="2" />
+          <text class="s" x="364" y="472">behind the thinker</text>
+          <rect class="sum" x="490" y="462" width="18" height="12" rx="2" />
+          <text class="s" x="514" y="472">checkpoint steps, summaries</text>
+          <rect class="waiting" x="700" y="462" width="18" height="12" />
+          <text class="s" x="724" y="472">waiting</text>
+        </svg>
+      </div>
+      <figcaption class="cap">
+        Nearly all of it overlaps. The thinker's main wait is at a cut, for what
+        is leaving to be learned.
+      </figcaption>
+    </figure>
+  </section>
+</div>
