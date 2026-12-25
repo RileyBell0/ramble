@@ -12,11 +12,7 @@ bias towards memories leaning closer to a given embedding.
 
 All chat is somewhat asynchronous, it arrives as soon as possible, and any message or the chat in general may be replied to at any
 time by the model(s).
-  
-![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
 
-*One long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links
-among the memories the thinker was shown at each point, in order.*
 
 ## The parts
 
@@ -43,6 +39,10 @@ What the thinker sees at any moment, top to bottom (memory in green):
 ![What the thinker sees, top to bottom](docs/context.svg)
 
 More drawings like this are in `docs/flow.html` (download it and open it in a browser).
+
+![One long chat's memory, turning, with what the thinker was shown at each point lit in orange](docs/media/memory-views.gif)
+
+*The views shown over one long chat's memory: about 32,000 memories and entries and 120,000 links, from 570 stretches of work. In orange, the links among the memories the thinker was shown at each point, in order.*. Stuff stays surprisingly clustered and on topic as it's context develops.
 
 The same memory as it grew, three stretches of work at a time:
 
