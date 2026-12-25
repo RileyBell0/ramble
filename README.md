@@ -62,12 +62,6 @@ Current bottlenecks are basically just the rate at which learning and "the dream
 
 I've had success running about $200 of openrouter credits through this harness alongside $200 ish of claude API credits without finding a breaking point for it. Not sure when that would occur, but due to budget constraints I can't really justify throwing thousands into this to find where it would break. Equally, since visible reasoning is required, I've been unable to test this within frontier-spec models and thus am unaware of how they would perform or react to automatically managed memory.
 
-Models definitely perform better if they do not see or become aware of the code behind their harness. If they do become aware, they tend to draw significant incorrect assumptions about how their own memory is made, causing significant suspicion over time or misunderstanding about it, leading to a lot of internal testing performed against it that causes more harm than benefit.
-
-Importantly, when using this, best results tend to arrive from ensuring models "explore" not solve, and reiterating that there is no "outcome" or "output" expected (even when there is). It has also been fruitful in distracting them every now and then, getting them to just repeat the tokens "Hmm..." or such, or throwing them at a random wikipedia article. The context they're allowed is controlled indirectly by themselves but quite small in nature, so a short distraction can result in a new fresh take and understanding of a given area, usually making them more useful there.
-
-Often you'll find models seeing that they've made a mistake and pushing against that mistake. The best fix I've found thus far has been to lean into the mistake with curiosity and without judgement, understanding it, if you can have them exhibit this behaviour in my short testing they have appeared far less likely to repeat a mistake when it is understood rather than when a statement such as "Don't make mistakes" or "Don't do X" in general is applied.
-
 ## Trying it, with nothing spent
 
 You need [Bun](https://bun.sh) 1.4.5 or later, and Docker running.
