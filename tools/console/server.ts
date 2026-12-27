@@ -121,6 +121,7 @@ const act: Record<string, (chat: string, asked: Asked) => unknown> = {
   "choose-folder": () => chooseFolder(),
   "carry-on": (chat, { confirmed }) => drive.carryOn(chat, confirmed),
   pause: (chat) => drive.pause(chat),
+  "new-view": (chat) => drive.newView(chat),
   send: (chat, { from, text, to }) => drive.say(chat, from, text, to ?? null),
   change: (chat, { settings }) => drive.change(chat, settings),
   share: (chat, { name, other, theirName }) => drive.share(chat, name, other, theirName),

@@ -152,7 +152,9 @@ CREATE TABLE IF NOT EXISTS readings (
 
 -- A smell: a memory or an entry carries a sniff. `how`: what put it there. `own`: the memory of the region whose
 -- stretch the sniff is of. Of a stretch's, for having mattered in it: kept, linked, learned, filed, made (one or
--- more). Of a moment's: learned (the entry learned at that moment), borrowed (an entry with no moment of its own).
+-- more). Of a moment's: learned (the entry learned at that moment), borrowed (an entry with no moment of its own),
+-- blended (an entry the dreamer wrote from several: one sniff, its readings the middle of theirs), read (a line of a
+-- source's first look, at one place the words it copied stand; one a place).
 -- A merge repoints a memory's smells to the memory made; a memory or an entry deleted takes its smells with it, and a
 -- sniff nothing carries any longer goes then too.
 CREATE TABLE IF NOT EXISTS smells (

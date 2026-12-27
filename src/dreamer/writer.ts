@@ -4,7 +4,7 @@
  */
 
 import { sortedJson } from "../lib/json.ts";
-import { startsWaiting } from "../store/rules.ts";
+import { ENTRY_REWRITTEN, ENTRY_WRITTEN, startsWaiting } from "../store/rules.ts";
 import type { Store } from "../store/store.ts";
 
 /** Who the dreamer's rows and events are by. */
@@ -18,8 +18,8 @@ export const LOGGED = {
   memoryDeleted: "memory deleted",
   memoriesLinked: "tied",
   memoriesUnlinked: "memories unlinked",
-  entryWritten: "written",
-  entryChanged: "entry rewritten",
+  entryWritten: ENTRY_WRITTEN,
+  entryChanged: ENTRY_REWRITTEN,
   entryDeleted: "entry deleted",
   entryPutIn: "filed",
   entryTakenOut: "taken out",

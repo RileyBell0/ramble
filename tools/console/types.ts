@@ -22,6 +22,8 @@ export type Chat = {
   ours: boolean;
   /** a pause is asked, and what is under way is being let finish */
   pausing: boolean;
+  /** a new view was asked for, and is not made yet */
+  viewAsked: boolean;
   /** the chat whose memory it began from a copy of, by its name */
   from: string | null;
   /** the speaker and the thinker have a chat of their own: it has a speaker, or had one */
@@ -139,6 +141,9 @@ export type Divided = {
   /** how much could leave at a cut now, and how much begins one */
   could: number;
   needed: number;
+  /** how much work there is since the last big view, and how much brings another */
+  since: number;
+  every: number;
 };
 /** By a number a model was shown (M14, E532), the memory to open for it; for an entry, one that holds it. */
 export type Numbered = Record<string, { memory: string; entry: string | null }>;
@@ -159,7 +164,7 @@ export type Status = {
 /** A time memory was chosen for the thinker, and how many it brought. */
 export type Look = { id: number; what: string; began: number; ended: number | null; came: number };
 /** The memories the thinker had in front of it in one request, each with whether a look began from it. */
-export type InView = { began: number; memories: { id: string; start: boolean }[] };
+export type InView = { began: number; memories: string[]; starts: string[] };
 /** One bar of the timeline. */
 export type Span = Pick<Doing, "id" | "within" | "who" | "what" | "began" | "ended" | "how">;
 /** What one part's calls came to. */

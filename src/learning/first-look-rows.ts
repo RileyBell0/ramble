@@ -10,19 +10,19 @@ import type { FirstLook } from "../shared/work-steps.ts";
 import { CITES, HOLDS, RESTS_ON } from "../store/links.ts";
 import { isRecord, list, text } from "./fields.ts";
 import { GENERAL } from "./filed.ts";
-import type { Named, NewEntry, NewLink } from "./plan.ts";
+import type { Copied, Named, NewEntry, NewLink } from "./plan.ts";
 
 /**
  * A source's first look, as the entries of its memory: its description (what it is, what it is good for) and what the
  * look noted, each dated when the work read the source, each one of those the memory began with. What the look noted
  * cites the source, with the words it quoted; one resting on another of the look's rests on it; one correcting
- * another is said by the one corrected.
+ * another is said by the one corrected. `looked`: the lines that quoted it, with the words each copied.
  */
 export function firstLookRows(
   look: FirstLook,
   memory: string,
   newId: (key: string) => string,
-): { entries: NewEntry[]; links: NewLink[] } {
+): { entries: NewEntry[]; links: NewLink[]; looked: Copied[] } {
   const entries: NewEntry[] = [];
   const links: NewLink[] = [];
   const read = instantOf(look.at);
@@ -90,7 +90,10 @@ export function firstLookRows(
       links.push({ from: { entry: corrected }, kind: "corrected_by", to: { entry }, createdBy: "reader" });
     }
   }
-  return { entries, links };
+  const looked = noted
+    .map(({ line, entry }) => ({ entry, words: line.spans.flat() }))
+    .filter((one) => one.words.length > 0);
+  return { entries, links, looked };
 }
 
 /** One of a first look's lines. */

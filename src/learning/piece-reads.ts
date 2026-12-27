@@ -2,8 +2,8 @@
  * A region's state reads: each piece of the thinking
  * is read by the state reader as the cutter divides it off, for the smells learning writes with its region.
  *
- * What is read is the thinker's request as it stood at the piece's end, as one text, the piece's own part of it
- * marked. A piece learned already is not read, and its read is let go. No reader: none.
+ * What is read is the thinker's request as it stood at the piece's end, without the memories brought to it (as the
+ * curator reads its state), as one text, the piece's own part of it marked. A piece learned already is not read, and its read is let go. No reader: none.
  *
  * A read the reader failed stops the run: `failed` is told at once, and a region holding it is not learned (`of`
  * rejects).
@@ -13,6 +13,7 @@
  */
 
 import { type StateReader, type StateText, stateText } from "../driver/state-reader.ts";
+import { withoutBrought } from "../shared/context/util.ts";
 import type { Instructions } from "../shared/request.ts";
 import { closeText, readClose, SMELLS } from "../shared/state-readings.ts";
 import { requestOf } from "../thinker/ask-model.ts";
@@ -60,12 +61,13 @@ export function regionReads(reader: StateReader | null, told: () => Instructions
         texts.delete(block);
       }
       const { context, left, divisions } = thinking;
+      const lived = withoutBrought(context);
       let begins = left;
       for (const ends of divisions.filter((division) => division > left)) {
         if (ends > learnedTo && !reads.has(ends)) {
           // the request as it stood at the piece's end; what is the piece's own is every reply of the thinker's the
           // request holds past where the piece begins
-          const upTo = (blocks: number) => requestOf({ ...context, blocks: context.blocks.slice(0, blocks) }, told());
+          const upTo = (blocks: number) => requestOf({ ...lived, blocks: lived.blocks.slice(0, blocks) }, told());
           const messages = upTo(ends - left).messages;
           const before = upTo(begins - left).messages.length;
           const made = stateText(messages, (at) => at >= before && messages[at]?.role === "assistant", {

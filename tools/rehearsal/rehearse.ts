@@ -1731,115 +1731,31 @@ function thinkerTextsAfter(t: number): string[] {
     .map((one) => textsOf(one.sent).join("\n"));
 }
 
-/**
- * Whether a view's walk passed through a grouping. The run's record says how each memory came (the curator's
- * `MemoryCame`: root, walked and how many steps), not the grouping a walk passed through, so it is replayed: the
- * curator's own walks (`src/curator/walks.ts`) run on the run's store as it ended, from each of that view's roots (its
- * memories that came as roots) alone, and each memory a root's walk brings at fewer steps than the fewest links that
- * reach it from that root without passing through a memory that is not visible was brought through a grouping (passing
- * through one costs no step). One is counted where the view's own record has it walked too. (Each root alone: measured
- * from all a view's roots at once, a grouping's region is nearly always one link from some other root, which hides the
- * walks through groupings.)
- */
-async function walkedThroughGroupings(): Promise<{
-  views: number;
-  replayed: number;
-  throughInReplay: number;
-  throughAndWalkedInView: {
-    block: unknown;
-    root: string;
-    memory: string;
-    steps: number;
-    withoutGroupings: number | null;
-  }[];
-}> {
-  const walks = await import(join(REPO, TREE, "curator", "walks.ts"));
-  const { Reads } = await import(join(REPO, TREE, "curator", "reads.ts"));
-  const file = join(RUN, "memory", "store.sqlite");
-  const db = new Database(file, { readonly: true });
+/** The memories the views' walks brought through a grouping (a memory that is not visible): the run's record keeps the
+ * links followed to each (the curator's `MemoryCame`, `from.via`), and one of them has a grouping at an end. */
+function walkedThroughGroupings(): { block: unknown; memory: string; steps: unknown }[] {
+  const db = new Database(join(RUN, "memory", "store.sqlite"), { readonly: true });
   try {
-    const visible = new Map(
+    const toGrouping = new Set(
       db
-        .query<{ id: string; visible: number }, []>("SELECT id, visible FROM memories")
+        .query<{ id: string }, []>(
+          `SELECT id FROM ${LINKS} WHERE EXISTS
+            (SELECT 1 FROM memories WHERE memories.id IN (from_id, to_id) AND memories.visible = 0)`,
+        )
         .all()
-        .map((one) => [one.id, one.visible === 1]),
+        .map((one) => one.id),
     );
-    const edges = new Map<string, string[]>();
-    const residents = new Map<string, string[]>();
-    for (const link of db
-      .query<{ from_is: string; from_id: string; to_is: string; to_id: string; residence: number }, []>(
-        `SELECT from_is, from_id, to_is, to_id, residence FROM ${LINKS} WHERE walkable = 1 AND forgetting IS NULL`,
-      )
-      .all()) {
-      const [a, b] = [`${link.from_is} ${link.from_id}`, `${link.to_is} ${link.to_id}`];
-      edges.set(a, [...(edges.get(a) ?? []), b]);
-      edges.set(b, [...(edges.get(b) ?? []), a]);
-      if (link.residence === 1) {
-        residents.set(link.from_id, [...(residents.get(link.from_id) ?? []), link.to_id]);
-      }
-    }
-    const hidden = (key: string): boolean => key.startsWith("memory ") && visible.get(key.slice(7)) === false;
-    const views = ran().views();
-    let replayed = 0;
-    let throughInReplay = 0;
-    const found: {
-      block: unknown;
-      root: string;
-      memory: string;
-      steps: number;
-      withoutGroupings: number | null;
-    }[] = [];
-    for (const view of views) {
-      const came = Array.isArray(view.came) ? view.came : [];
-      const how = (one: unknown, said: string): boolean => at(one, "how") === said;
-      const roots = came
-        .filter((one) => how(one, "root"))
-        .map((one) => String(at(one, "memory")))
-        .filter((id) => visible.get(id) === true);
-      if (roots.length === 0) {
-        continue;
-      }
-      replayed += 1;
-      const walkedInView = new Set(came.filter((one) => how(one, "walked")).map((one) => String(at(one, "memory"))));
-      // each root's walk alone: measured against the view's roots together, a grouping's region is nearly always a link
-      // from some other root (the regions are tied in a row by `next`), which hides a walk through a grouping
-      for (const root of roots) {
-        // the fewest links from this root to each thing, never through a memory that is not visible
-        const far = new Map<string, number>([[`memory ${root}`, 0]]);
-        const queue = [`memory ${root}`];
-        for (let i = 0; i < queue.length; i += 1) {
-          const key = queue[i] ?? "";
-          for (const next of edges.get(key) ?? []) {
-            if (!far.has(next) && !hidden(next)) {
-              far.set(next, (far.get(key) ?? 0) + 1);
-              queue.push(next);
-            }
-          }
-        }
-        const withoutGroupings = (memory: string): number | null => {
-          const all = [far.get(`memory ${memory}`), ...(residents.get(memory) ?? []).map((e) => far.get(`entry ${e}`))];
-          const known = all.filter((one): one is number => one !== undefined);
-          return known.length === 0 ? null : Math.min(...known);
-        };
-        const lists = new Map([["meaning.holds", [{ grain: "memory", id: root, score: 1, rank: 1 }]]]);
-        const seed = walks.seedOf(Number(view.block));
-        // each memory brought, with why
-        type Brought = [string, unknown[]][];
-        const brought = [...walks.runWalks(new Reads(db), lists, new Map(), seed)] as Brought; // cast: the walks' own shape
-        for (const [memory, why] of brought) {
-          const steps = walks.fewestSteps(why) as number | null; // cast: the walks' own
-          const without = withoutGroupings(memory);
-          if (steps === null || (without !== null && steps >= without)) {
-            continue;
-          }
-          throughInReplay += 1;
-          if (walkedInView.has(memory)) {
-            found.push({ block: view.block, root, memory, steps, withoutGroupings: without });
-          }
-        }
-      }
-    }
-    return { views: views.length, replayed, throughInReplay, throughAndWalkedInView: found };
+    return ran()
+      .views()
+      .flatMap((view) =>
+        (Array.isArray(view.came) ? view.came : []).flatMap((one) => {
+          const via = at(at(one, "from"), "via");
+          const through = Array.isArray(via) && via.some((link) => toGrouping.has(String(link)));
+          return at(one, "how") === "walked" && through
+            ? [{ block: view.block, memory: String(at(one, "memory")), steps: at(one, "steps") }]
+            : [];
+        }),
+      );
   } finally {
     db.close();
   }
@@ -1857,19 +1773,19 @@ async function afterActs(): Promise<void> {
     .split("\n")
     .filter((line) => /\berror\b|exception|failed/i.test(line));
   const recentAfter = thinkerTextsAfter(t).filter((text) => text.includes("<recent_history")).length;
-  const through = await walkedThroughGroupings();
+  const through = walkedThroughGroupings();
   record({
     case: "14 after the dreamer's merges",
     expected:
-      "after the merges' last act (case 10) at least two more regions learned and two more views drawn with the run going on, the thinker sent a recent history; and a memory a view brought by a walk through a grouping (replayed from each of that view's roots alone on the store as it ended: brought at fewer steps than any way round the groupings from that root, and walked in the view's own record)",
-    pass: regions.length >= 2 && views.length >= 2 && recentAfter > 0 && through.throughAndWalkedInView.length > 0,
+      "after the merges' last act (case 10) at least two more regions learned and two more views drawn with the run going on, the thinker sent a recent history; and a memory a view brought by a walk through a grouping (the links its record says were followed to it)",
+    pass: regions.length >= 2 && views.length >= 2 && recentAfter > 0 && through.length > 0,
     evidence: {
       lastActAt: t,
       regionsAfter: regions.length,
       viewsAfter: views.map((one) => ({ block: one.block, came: Array.isArray(one.came) ? one.came.length : 0 })),
       recentHistoryRequestsAfter: recentAfter,
       errors: errors.slice(0, 12),
-      throughGroupings: { ...through, throughAndWalkedInView: through.throughAndWalkedInView.slice(0, 8) },
+      throughGroupings: { of: through.length, first: through.slice(0, 8) },
     },
   });
 }

@@ -82,11 +82,16 @@ export type Plan = Readonly<{
 
 /** What the region's smells are made from (`smells.ts`): the region's own memory; its own entries, each with where in
  * the region's working it came up (a byte of that text; null: not placed); what Reinforce found the work kept and
- * what it linked; and the memories of the sources the region met. */
+ * what it linked; the memories of the sources the region met; and
+ * each line of a source's first look written here, with the words of the source it copied, which stand in the region too. */
 export type Smells = Readonly<{
   region: string;
   learned: readonly Readonly<{ entry: string; at: number | null }>[];
   kept: readonly End[];
   linked: readonly End[];
   met: readonly string[];
+  looked: readonly Copied[];
 }>;
+
+/** An entry that copied words of a source, each run of them by itself. */
+export type Copied = Readonly<{ entry: string; words: readonly string[] }>;

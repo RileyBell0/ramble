@@ -2,12 +2,11 @@
  * The view in groups: the block's memories split by the ties among them, each group
  * of three or more wrapped as a `<cluster>`, the split kept only where it is clearly better than a random one with the
  * same ties (by `MARGIN` and `SPREAD`); a memory tied to more than half the rest stands first, in no group.
- * A run of regions that the groups split is drawn in pieces, each a stretch in its own group (`stretchFrom`,
- * `view.ts`). Kept whole, a run two groups share would have to join them or stand outside both, which can leave most of the work outside every group.
+ * A run of experiences shown whole that follow one another is one stretch and is never split: it stands in the group of the
+ * best ranked of them, whatever groups the others fell in, and a group that leaves with fewer than three is none.
  */
 
 import { CITES, GROUPED, HOLDS, LINKED_TO, RESTS_ON, TIES_SQL } from "../store/links.ts";
-import { inMemorySql } from "../store/rules.ts";
 import type { Store } from "../store/store.ts";
 import { leafOrder, louvain, modularity, rewired, type Tie } from "./graph.ts";
 import { rowsIn } from "./reads.ts";
@@ -27,8 +26,13 @@ type Groups = Readonly<{
   clusters: readonly (readonly string[])[];
 }>;
 
-/** The block's memories, in its order, split into groups where the split holds. */
-export function groupView(members: readonly string[], ties: readonly Tie[]): Groups {
+/** The block's memories, in its order (the best ranked first), split into groups where the split holds. `runs`: those that
+ * stand together whatever their ties. */
+export function groupView(
+  members: readonly string[],
+  ties: readonly Tie[],
+  runs: readonly (readonly string[])[],
+): Groups {
   const label = new Map(members.map((id, i) => [id, String(i).padStart(6, "0")]));
   const back = new Map([...label].map(([id, at]) => [at, id]));
   const to = (id: string): string => label.get(id) ?? id;
@@ -37,9 +41,24 @@ export function groupView(members: readonly string[], ties: readonly Tie[]): Gro
     members.map(to),
     ties.map((tie) => ({ ...tie, a: to(tie.a), b: to(tie.b) })),
   );
+  // a run goes where the best ranked in it does
+  const runOf = new Map(
+    runs.flatMap((run) => {
+      const first = members.find((id) => run.includes(id));
+      return run.map((id) => [id, { first, run }] as const);
+    }),
+  );
+  const leads = (id: string): boolean => (runOf.get(id)?.first ?? id) === id;
   return {
-    order: made.order.map(from),
-    clusters: made.clusters.map((group) => group.map(from)),
+    order: made.order.map(from).filter(leads),
+    clusters: made.clusters
+      .map((group) =>
+        group
+          .map(from)
+          .filter(leads)
+          .flatMap((id) => runOf.get(id)?.run ?? [id]),
+      )
+      .filter((group) => group.length >= SMALLEST),
   };
 }
 
@@ -143,7 +162,7 @@ export function tiesAmong(db: Store, memoryIds: readonly string[]): Tie[] {
       db,
       lines,
       (m) => `SELECT ml.to_id AS a, json_extract(ml.attributes, '$.repeat_of') AS b FROM links ml
-        WHERE ml.to_id IN (${m}) AND ml.residence = 1 AND ${inMemorySql("ml")}
+        WHERE ml.to_id IN (${m}) AND ml.residence = 1 AND ml.forgetting IS NULL
           AND COALESCE(json_extract(ml.attributes, '$.repeat_of'), '') <> ''`,
     ),
   ];

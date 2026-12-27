@@ -7,10 +7,13 @@
  *   once the thinking has grown as much again.
  * - A checkpoint makes room and chooses the memory again. One is begun each time the thinking is divided, and goes on
  *   only where enough divided-off thinking could leave (`CHAIN_CHARS`), the newest pieces always kept in front
- *   (`FRONT_KEPT`); and one is begun at the start, when the thinker has replied and has no memory yet. Its steps, each
- *   kept as it goes so one stopped part-way asks nothing twice: choose what leaves (the hold read); ask the thinker what
- *   it is doing; let it clean up its view; then wait for what leaves to be learned, cut it, and take the memory the
- *   curator chooses.
+ *   (`FRONT_KEPT`); and one is begun at the start, when the thinker has replied and has no memory yet. Its steps, each kept as it goes so one stopped part-way asks nothing twice: choose
+ *   what leaves (the hold read); ask the thinker what it is doing; let it clean up its view; then wait for what leaves
+ *   to be learned, cut it, and take the memory the curator chooses.
+ * - A big view is due once `VIEW_EVERY` of work has come since the last, or where the person asks for one. Where one is due
+ *   at a cut, the cut asks the thinker what it is doing and brings it; a cut with none due does neither. Where one is due
+ *   with no cut, the thinker is asked the same and the view is added at the end of its context, nothing else in it changed
+ *   and nothing leaving. The question goes after its request as it stands, and is then dropped, so the cache holds.
  * - There is no size at which thinking simply has to leave.
  *
  * This is what stands behind the thinker's `settle` (`thinker.ts`): what has arrived is taken into its context there
@@ -266,6 +269,10 @@ export const CUT_AT = 8_000;
  * costs a pause and a new view. */
 export const CHAIN_CHARS = 32_000;
 
+/** How much of the thinker's work comes after its last big view before another is added, whether or
+ * not a cut is made: a view is added at the end of the context, and a cut is made only for room. No view counts as work, and a small look is not a big view. */
+export const VIEW_EVERY = 45_000;
+
 /** How many of the newest divided-off pieces stay in front of the thinker at a cut, so it always has a decent run of
  * its own reasoning before it. */
 export const FRONT_KEPT = 2;
@@ -283,11 +290,18 @@ export type Room = Readonly<{
    * is dropped where too little would leave; `leaving`, how many of the context's blocks leave (null: not chosen
    * yet); `doing`, what the thinker said it is doing (null: not asked yet); `cleanedUp`, it has cleaned up its view */
   checkpoint: Readonly<{ sized: boolean; leaving: number | null; doing: string | null; cleanedUp: boolean }> | null;
+  /** a view being added between cuts, begun and not yet there (not said: none is) */
+  adding?: boolean;
+  /** how much work done since the last big view has left at cuts that brought none (not said: none has). Counted
+   * only where that view has left too: one still among the blocks has all the work since it after it */
+  workGone?: number;
   /** the last division a checkpoint was begun for (null: none yet): one is begun once for each division, so a
    * checkpoint that let too little go is not begun again until the thinking is divided again */
   begunFor: number | null;
   /** whether small looks are made at all (the run's config) */
   smallLooks: boolean;
+  /** the person has asked for a new view, and it is not yet begun */
+  viewAsked?: boolean;
 }>;
 
 export const freshRoom = (smallLooks: boolean): Room => ({
@@ -347,7 +361,9 @@ export type RoomStep =
   | Readonly<{ do: "choose what leaves"; of: readonly Region[] }>
   | Readonly<{ do: "ask what it is doing" }>
   | Readonly<{ do: "let it clean up" }>
-  | Readonly<{ do: "cut"; leaving: number; doing: string }>
+  /** `doing`: null where no big view is due, and the cut brings none */
+  | Readonly<{ do: "cut"; leaving: number; doing: string | null }>
+  | Readonly<{ do: "add a view" }>
   | Readonly<{ do: "bring a small look" }>
   | Readonly<{ do: "nothing" }>;
 
@@ -362,7 +378,7 @@ export function nextRoomStep(thinking: Thinking, room: Room): RoomStep {
     if (checkpoint.leaving === null) {
       return { do: "choose what leaves", of: could };
     }
-    if (checkpoint.doing === null) {
+    if (checkpoint.doing === null && viewDue(thinking, room)) {
       return { do: "ask what it is doing" };
     }
     return checkpoint.cleanedUp
@@ -381,6 +397,9 @@ export function nextRoomStep(thinking: Thinking, room: Room): RoomStep {
   }
   if (frontView(context) === null && context.blocks.some((block) => block.kind === "text" || block.kind === "call")) {
     return { do: "begin a checkpoint", sized: false, for: room.begunFor };
+  }
+  if (viewDue(thinking, room)) {
+    return { do: "add a view" };
   }
   // (two askings ahead of the cutter, the thinker waits for its answer before anything more is brought in)
   if (mustWait(thinking, room)) {
@@ -421,6 +440,21 @@ export function smallLookDue(context: Context): boolean {
 
 /** Whether a block is the big view, made at a cut. */
 const isBigView = (block: Block): block is Extract<Block, { kind: "view" }> => block.kind === "view" && block.atCut;
+
+/** How much work has been done since the last big view, what has left of it included. */
+export const workSinceView = ({ context }: Thinking, { workGone = 0 }: Room): number =>
+  sizeSinceView(context) + (context.blocks.some(isBigView) ? 0 : workGone);
+
+const sizeSinceView = ({ blocks }: Context): number => sizeOf(blocks.slice(blocks.findLastIndex(isBigView) + 1));
+
+/** Whether the thinker is to have a big view: it has none, the person asked, enough work has come since the last, or
+ * one was begun and stopped. */
+const viewDue = (thinking: Thinking, room: Room): boolean =>
+  thinking.context.blocks.some(isOwnWork) &&
+  (frontView(thinking.context) === null ||
+    room.adding === true ||
+    room.viewAsked === true ||
+    workSinceView(thinking, room) >= VIEW_EVERY);
 
 /** What making room is given to do its steps with. */
 export type RoomHandles = Readonly<{
@@ -488,6 +522,8 @@ export function settleWith(
   saw: (context: Context) => void;
   /** after a stop: the cutter's answer waited for where a question is out, and taken */
   finish: () => Promise<void>;
+  /** the person asks for a new view: made at the thinker's next settle, or now where it is at rest, which it stays */
+  askForView: () => void;
 }> {
   let { thinking } = from;
   // (a question to the cutter that was out as the run ended is answered by nobody: it is asked again)
@@ -496,6 +532,7 @@ export function settleWith(
   let cutterSaid: { place: number | null } | null = null;
   let cutterAnswered: Promise<void> = Promise.resolve();
   let toldRested = false;
+  let viewAsked = Promise.withResolvers<void>();
   const hold = (next: Readonly<{ thinking?: Thinking; room?: Room }>): void => {
     thinking = next.thinking ?? thinking;
     room = next.room ?? room;
@@ -513,12 +550,12 @@ export function settleWith(
     );
 
   /**
-   * The thinking with its oldest `leaving` blocks gone and a new view of memory at its end. Nothing leaves until memory
-   * has it. In order: the first look of each source that leaves; what leaves, learned; its summary; then it is cut. Then
-   * a dreamer's look that is behind; the numbers nothing in view holds any longer freed; the recent history; and the
-   * curator's choice of memory.
+   * The thinking with its oldest `leaving` blocks gone, and a new view of memory at its end where one is due (`doing`).
+   * Nothing leaves until memory has it. In order: the first look of each source that leaves; what leaves, learned; its
+   * summary; then it is cut. Then a dreamer's look that is behind; the numbers nothing in view holds any longer freed; the recent
+   * history; and the curator's choice of memory.
    */
-  const cut = async (from: Thinking, leaving: number, doing: string, stop: AbortSignal): Promise<Thinking> => {
+  const cut = async (from: Thinking, leaving: number, doing: string | null, stop: AbortSignal): Promise<Thinking> => {
     const going = from.context.blocks.slice(0, leaving);
     const sources = going.flatMap((block) => (block.kind === "result" && block.is !== null ? [block] : []));
     await log.during("waiting for first looks", {}, () => handles.waitForFirstLooks(sources, stop));
@@ -537,13 +574,16 @@ export function settleWith(
     }
     const recent = handles.recentHistory(after);
     const cleared = idsFreed({ ...after.context, recent });
-    const memories = await handles.chooseMemory({ ...after, context: cleared }, doing, stop);
-    const view: Block = { kind: "view", at: handles.now(), memories: [...memories], unasked: false, atCut: true };
+    const memories = doing === null ? null : await handles.chooseMemory({ ...after, context: cleared }, doing, stop);
+    const view: Block[] =
+      memories === null
+        ? []
+        : [{ kind: "view", at: handles.now(), memories: [...memories], unasked: false, atCut: true }];
     // (word of a message leaves with what leaves; one to it that it has not opened is listed again, or it never could)
     const still = new Set(messagesInView(cleared).map((one) => one.id));
     const of = unopenedIn(from.context, handles.chatWithIt).filter((one) => !still.has(one.id));
     const listed: Block[] = of.length === 0 ? [] : [{ kind: "notifications", of }];
-    return { ...after, context: { ...cleared, blocks: [...cleared.blocks, view, ...listed] } };
+    return { ...after, context: { ...cleared, blocks: [...cleared.blocks, ...view, ...listed] } };
   };
 
   /** the cutter's answer taken, where it has come */
@@ -636,7 +676,32 @@ export function settleWith(
           const before = thinking;
           const blocks = [before.left, before.left + leaving];
           const after = await log.during("making a cut", { blocks, doing }, () => cut(before, leaving, doing, stop));
-          hold({ thinking: after, room: { ...room, checkpoint: null } });
+          // (one asked for as a cut without a view was made is still to come)
+          const views =
+            doing === null
+              ? { workGone: workSinceView(before, room) - sizeSinceView(after.context) }
+              : { workGone: 0, adding: false, viewAsked: false };
+          hold({ thinking: after, room: { ...room, checkpoint: null, ...views } });
+          continue;
+        }
+        case "add a view": {
+          hold({ room: { ...room, viewAsked: false, adding: true } });
+          const from = thinking;
+          const asked = await log.during(
+            "asking what it is doing",
+            {},
+            () => handles.askWhatItIsDoing(from.context, stop),
+            (said) => ({ said }),
+          );
+          const memories = await log.during("adding a view", { doing: asked }, () =>
+            handles.chooseMemory(from, asked, stop),
+          );
+          const view: Block = { kind: "view", at: handles.now(), memories: [...memories], unasked: false, atCut: true };
+          const { context } = thinking;
+          hold({
+            thinking: { ...thinking, context: { ...context, blocks: [...context.blocks, view] } },
+            room: { ...room, adding: false, workGone: 0 },
+          });
           continue;
         }
         case "bring a small look": {
@@ -652,7 +717,11 @@ export function settleWith(
       // something to arrive is waited for
       // (the cutter's answer wakes a wait only while a question of its is out)
       const somethingComes = (): Promise<unknown> =>
-        Promise.race([handles.waitForArrival(stop), ...(room.cutter.out === null ? [] : [cutterAnswered])]);
+        Promise.race([
+          handles.waitForArrival(stop),
+          viewAsked.promise,
+          ...(room.cutter.out === null ? [] : [cutterAnswered]),
+        ]);
       if (mustWait(thinking, room)) {
         await log.during("waiting for the cutter", {}, somethingComes);
         continue;
@@ -694,5 +763,15 @@ export function settleWith(
     takeCutter();
   };
 
-  return { settle, saw, finish };
+  const askForView = (): void => {
+    if (room.adding === true || room.viewAsked === true) {
+      return;
+    }
+    log.happened("a new view was asked for");
+    hold({ room: { ...room, viewAsked: true } });
+    viewAsked.resolve();
+    viewAsked = Promise.withResolvers();
+  };
+
+  return { settle, saw, finish, askForView };
 }

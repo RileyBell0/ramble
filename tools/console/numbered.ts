@@ -14,7 +14,7 @@ const idOf = (of: Part): string => said(of, "id") || said(of, "handle") || said(
 const wordsOf = (of: Part): string => of.holds.filter((one) => typeof one === "string").join("");
 const same = (words: string): string => words.replace(/\s+/g, " ").trim();
 /** Attributes of a drawing, and ties: not what a memory is of. */
-const NOT_ITS_OWN = /^(id|handle|ref|shown|from|continue|differ|exception|settle|change|add|link|repeat)/;
+const NOT_ITS_OWN = /^(id|handle|ref|shown|from|continue|differ|exception|settle|change|add|link|repeat)|^(start|end)$/;
 
 /** The numbers in all that a call was sent. */
 export function numberedIn(sent: unknown, store: Store): Numbered {

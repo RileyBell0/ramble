@@ -31,11 +31,12 @@ export const takesCue = (tool: string): boolean => tool !== "dismiss";
 /**
  * How one memory came into a view, for the run's log. `memory`: its id
  * in the store; `id`: the id the view shows it by. `level`: how it is shown, or only listed at the view's close.
- * `how`: found as a root, walked to from one (`steps` away, by `road`), the recent history's, held from the last view
- * (nothing found it this time), or drawn at its summary beside a memory placed (not ranked). `lastView`: the view
- * before showed it. `score` and `rank`: its final score and its place among the memories ranked (null: not ranked).
- * `from` (a root's and a walked one's): every root list a walk that brought it started from, and the walk it is
- * counted by: what it started at and the links it crossed from there, in order.
+ * `how`: found as a root, walked to from one (`steps` memories away), the recent history's, held from the last view
+ * (nothing found it this time), or shown whole for being just before or after an experience shown whole, or alone between
+ * two (it need not be ranked; an older log has these at their summaries). `lastView`: the view before showed it. `score` and `rank`: its final score and its place among the memories ranked (null: not ranked; the
+ * recent history's has a score alone). `from` (a root's and a walked one's): the root its thread started at, a memory or
+ * an entry, and the links followed from there, in order. `road` and `looks` are for older logs,
+ * whose walks were of two kinds and began from several lists: null and empty in new ones.
  */
 export type MemoryCame = Readonly<{
   memory: string;

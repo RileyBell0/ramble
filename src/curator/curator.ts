@@ -51,6 +51,7 @@ export function createCurator({
   /** what a curation is asked with: a text (what the thinker just said it is doing, or words it gave), and its state */
   const asked = async ({ context }: Thinking, text: string, stop: AbortSignal): Promise<Asked> => ({
     starts: [],
+    startsAlone: false,
     text: text.trim() === "" ? null : await models.embed(text, stop),
     state: await state.now(context, stop),
   });

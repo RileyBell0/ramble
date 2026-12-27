@@ -25,6 +25,7 @@ import { messagesInText } from "../shared/messages-in-text.ts";
 import type { Reply, ToolCall } from "../shared/model.ts";
 import type { ModelMessage, Request } from "../shared/request.ts";
 import {
+  type Declined,
   type Heard,
   LADDER,
   type Model,
@@ -35,6 +36,7 @@ import {
   type Try,
   type Used,
   waited,
+  whyDeclined,
 } from "./driver.ts";
 
 /** The name our tools are served under; Claude Code puts it before each tool's own. */
@@ -386,11 +388,12 @@ function begun({
         break;
       }
       case "message_delta":
-        usage = { ...usage, ...fields(event["usage"]), stop: delta["stop_reason"] };
+        usage = { ...usage, ...fields(event["usage"]), stop: delta["stop_reason"], declined: delta["stop_details"] };
         break;
       case "message_stop": {
         if (usage["stop"] === "refusal") {
-          failed ??= new RefusedError("Claude Code: the model declined the request");
+          const declined = usage["declined"] as Declined | null | undefined; // cast: as the API sends it
+          failed ??= new RefusedError(`Claude Code: the model declined the request (${whyDeclined(declined)})`);
           wake();
           break;
         }

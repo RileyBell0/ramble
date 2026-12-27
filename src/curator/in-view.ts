@@ -26,14 +26,20 @@ export function inViewOf(context: Context, ownRegions: readonly string[], before
     give(memory);
   }
   const last = context.blocks.findLast((block) => block.kind === "view" && block.atCut);
+  // (the newest view, which the next one follows on from; those it only listed are not held in the running)
+  const lastView = memoriesIn(last?.kind === "view" ? last.memories : (context.memories?.memories ?? [])).filter(
+    (memory) => memory.level !== "line",
+  );
   return {
     recent: context.recent.map((memory) => memory.databaseId),
-    // (the newest view, which the next one follows on from; those it only listed are not held in the running)
-    lastView: memoriesIn(last?.kind === "view" ? last.memories : (context.memories?.memories ?? []))
-      .filter((memory) => memory.level !== "line")
-      .map((memory) => memory.databaseId),
+    lastView: lastView.map((memory) => memory.databaseId),
+    lastViewEntries: lastView.filter((memory) => memory.level === "whole").flatMap(entriesOf),
     ownRegions,
     before,
     given,
   };
 }
+
+/** The entries a memory given whole shows. */
+export const entriesOf = ({ firstLook, entries, addedLater }: Pick<Memory, "firstLook" | "entries" | "addedLater">) =>
+  [...(firstLook?.entries ?? []), ...entries, ...addedLater].map((entry) => entry.databaseId);

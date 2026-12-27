@@ -62,7 +62,7 @@ export function createThinker(
   const withContext = (context: Context): Thinking => ({ ...thinking, context });
 
   const asks = { pause: models.thinker.pause, cleanUp: models.thinker.cleanUp, instructions };
-  const { settle, saw, finish } = settleWith(from, {
+  const { settle, saw, finish, askForView } = settleWith(from, {
     // what arrives
     takeArrivals: () => {
       const of = inbox.arrived();
@@ -151,5 +151,6 @@ export function createThinker(
       }
     },
     state: (): SavedThinker => ({ thinking, room }),
+    askForView,
   };
 }

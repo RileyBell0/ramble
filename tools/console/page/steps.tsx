@@ -175,6 +175,7 @@ const BODIES: Record<string, (details: Details, node: Node) => ReactNode> = {
       </p>
     );
   },
+  "adding a view": ({ doing }) => <p className="text-soft">Working on: {text(doing)}</p>,
   "choosing what leaves": ({ of, leaving }) => (
     <>
       {/* (`leaving` is how many blocks, counted from the first region's start) */}
@@ -598,8 +599,10 @@ const BETWEEN = [
   "cleaning up its view",
   "making a cut",
   "making room",
+  "adding a view",
   "summarising what it let go",
   "its thinking was divided",
+  "a new view was asked for",
 ];
 const isBetween = (item: Item): boolean => {
   const { what } = item.is === "step" ? item.node : item.word;
@@ -646,7 +649,7 @@ function Between({ items }: { items: Item[] }) {
   const nodes = items.flatMap((one) => (one.is === "step" ? [one.node] : []));
   const now = innermost(nodes);
   const took = nodes.reduce((sum, one) => sum + ((one.ended ?? Date.now() / 1000) - one.began), 0);
-  const cut = nodes.find((one) => one.what === "making a cut" || one.what === "making room");
+  const cut = nodes.find((one) => ["making a cut", "making room", "adding a view"].includes(one.what));
   const failed = nodes.some((one) => one.how === "failed");
   const [first] = items;
   if (
@@ -655,12 +658,16 @@ function Between({ items }: { items: Item[] }) {
   ) {
     return null;
   }
-  const divided = items.some((one) => one.is === "word" || one.node.what === "asking where its thinking divides");
+  const divided = items.some(
+    (one) =>
+      (one.is === "word" ? one.word.what : one.node.what) !== "a new view was asked for" &&
+      (one.is === "word" || one.node.what === "asking where its thinking divides"),
+  );
   const did =
     now !== undefined
       ? `${cap(now.what)}${cut !== undefined && cut !== now ? `, ${cut.what}` : ""}`
       : cut !== undefined
-        ? cap(cut.what.replace(/^making/, "made"))
+        ? cap(cut.what.replace(/^making/, "made").replace(/^adding/, "added"))
         : nodes.every((one) => isWait(one.what)) && nodes.length > 0
           ? cap(nodes[0]?.what ?? "")
           : divided

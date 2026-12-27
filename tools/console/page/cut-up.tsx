@@ -19,7 +19,7 @@ export function CutUp({ call }: { call: number }) {
   if (data == null || data.call !== call || (data.regions.length === 0 && data.open.size === 0)) {
     return null;
   }
-  const { regions, open, could, needed } = data;
+  const { regions, open, could, needed, since, every } = data;
   const states = [
     ...new Set([...regions.map((one) => one.state), ...(open.size > 0 ? ["not divided yet" as const] : [])]),
   ];
@@ -70,7 +70,8 @@ export function CutUp({ call }: { call: number }) {
           </span>
         ))}
         <span>
-          A cut for room begins once {tokens(needed)} tokens could leave: {tokens(could)} could now.
+          A cut for room begins once {tokens(needed)} tokens could leave: {tokens(could)} could now. A big view is added
+          after every {tokens(every)} tokens of work: {tokens(since)} since the last.
         </span>
       </p>
       <div>

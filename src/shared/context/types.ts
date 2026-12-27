@@ -40,7 +40,7 @@ export type Block =
     } & Source)
   // memories brought where they came. at: when this view was drawn. `unasked`: nothing asked for it (a small look),
   // so while every memory in it is one something above already gives, unchanged, it is held here and not drawn
-  // `atCut`: the big view, made at a cut
+  // `atCut`: a big view, made at a cut or added between cuts
   | { kind: "view"; at: Temporal.Instant; memories: MemoryChunk[]; unasked: boolean; atCut: boolean }
   | { kind: "notifications"; of: Notification[] };
 
@@ -106,11 +106,15 @@ export type Memory = {
   firstLook: { read: Temporal.Instant; entries: Entry[] } | null;
   entries: Entry[];
   addedLater: Entry[];
+  // an experience's shown by its summary or gist, which stands by itself and not in a stretch: when it began and ended
+  when?: { started: Temporal.Instant; ended: Temporal.Instant };
 };
 
 // a memory with everything the store holds of it; a place that shows it adds the level it shows it at
-export type StoredMemory = Omit<Memory, "level">;
+export type StoredMemory = Omit<Memory, "level" | "when">;
 
+// experiences shown whole that follow one another, in time order (an older chat's save may have
+// some shown by less)
 export type Stretch = (Memory & { started: Temporal.Instant; ended: Temporal.Instant })[];
 
 // every name a tie is drawn by. A tie is said by the thing it was done to (`corrected_by`), never by the one that did
@@ -203,8 +207,7 @@ export type PreparedResult = {
 } & PreparedSource;
 
 export type PreparedStretch = {
-  started: string | null; // when it began and ended, in words
-  ended: string | null;
+  attrs: Record<string, string>; // when it began and ended, in words
   memories: PreparedMemory[];
 };
 

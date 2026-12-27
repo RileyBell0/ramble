@@ -12,6 +12,7 @@ import type { Reply, ToolCall } from "../shared/model.ts";
 import type { ModelMessage, Request, ToolSpec } from "../shared/request.ts";
 import {
   CONNECTION_CODES,
+  type Declined,
   type Refused,
   type Route,
   retryAfter,
@@ -19,6 +20,7 @@ import {
   TOO_LONG,
   TooLongError,
   type Used,
+  whyDeclined,
 } from "./driver.ts";
 import { cacheWrites, costOf, type Usage } from "./prices.ts";
 import { MAX_OPTIONAL, optionalCount, strictSchema } from "./strict.ts";
@@ -270,14 +272,13 @@ export function claude({ model, effort, cacheLife, step, cacheWhole = true }: Cl
       type Wire = {
         content: Block[];
         stop_reason: string;
-        stop_details?: { category?: string | null; explanation?: string | null } | null;
+        stop_details?: Declined | null;
         _request_id?: string | null;
       };
       const { content, stop_reason, stop_details, _request_id } = answer as Wire; // cast: the API's message, the request's id beside it (`streamed`)
       if (stop_reason === "refusal") {
-        const why = `${stop_details?.category ?? "no category"}${stop_details?.explanation ? `: ${stop_details.explanation}` : ""}`;
         const id = _request_id ? `, request id ${_request_id}` : "";
-        return { kind: "refused", said: `the API refused (${why})${id}` };
+        return { kind: "refused", said: `the API refused (${whyDeclined(stop_details)})${id}` };
       }
       // (what it wrote never came to match a strict tool's schema, so a call in it may be cut short: none is run, and it
       // is asked again as any answer that is no reply is)

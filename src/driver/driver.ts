@@ -82,6 +82,11 @@ export type Sent = Readonly<
 /** The model or its provider would not answer. */
 export type Refused = Readonly<{ kind: "refused"; said: string }>;
 
+/** Why Claude's API says it declined a request (`stop_details`): what sort of thing it took it for, and its own words. */
+export type Declined = { category?: string | null; explanation?: string | null };
+export const whyDeclined = (details: Declined | null | undefined): string =>
+  `${details?.category ?? "no category"}${details?.explanation ? `: ${details.explanation}` : ""}`;
+
 /** A refusal at the end of the chain. The run pauses on it, where it would fail on any other error (`lib/ended.ts`). */
 export class RefusedError extends Error {
   override readonly name = "Refused";

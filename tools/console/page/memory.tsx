@@ -201,7 +201,10 @@ function MapOf({ history, steps, lit }: MapGiven) {
   const had = useMemo(
     () =>
       follow === "yes"
-        ? (inView?.memories ?? []).map(({ id, start }) => ({ memory: id, how: start ? "root" : "" }))
+        ? [
+            ...(inView?.memories ?? []).map((id) => ({ memory: id, how: "" })),
+            ...(inView?.starts ?? []).map((id) => ({ memory: id, how: "root" })),
+          ]
         : NONE,
     [follow, inView],
   );

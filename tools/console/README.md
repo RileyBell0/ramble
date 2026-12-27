@@ -14,6 +14,7 @@ paused first.
   ever held (`history`), which the map follows the slider through.
 - `status.ts`: what each part is doing, what is queued and for what, the runs of learning, first looks and the dreamer,
   and the thinker's context by its regions. What is still to do is read from the save, by the harness's own rules.
+- `came.ts`: what the looks at memory brought and what they began from, for the map.
 - `sent-parts.ts`: what a request to a model is made of, for the bar and the list of what each step saw.
 - `summaries.ts`, `summary.md`: a short account of any one of those parts, asked of Claude Haiku when its
   button is pressed, and kept beside the chat (`summaries.jsonl`). Not offered on a stand-in chat.

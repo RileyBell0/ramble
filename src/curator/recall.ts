@@ -1,9 +1,10 @@
 /**
  * A `recall` answered, as data. By words (`what`): what a view asked with the words would bring, the words weighing
- * most. By the id of anything in view (`id`):
+ * most. By the id of anything in view (`id`): a small curation of its own, whose one root is the thing recalled. What was
+ * asked for is always in it, whole whatever its size, and what the walk found is ranked into the room that is left:
  *
- *   a memory    it whole, the regions beside it, and the layer one step out from it
- *   an entry    each memory that holds it, whole as they fit (none: it was forgotten in each), and the layer one step out from the entry
+ *   a memory    itself
+ *   an entry    the best placed of the memories that hold it (none: it was forgotten in each, and what was found stands alone)
  *   a source    (a message too) its own memory, as a memory
  *
  * A source has no memory until the region that met it is learned, so there is nowhere yet to walk from, and it is
@@ -20,15 +21,11 @@ import type { FirstLook } from "../shared/work-steps.ts";
 import { goneFromStore, memoryOfSource } from "../store/rules.ts";
 import type { Store } from "../store/store.ts";
 import type { InView } from "./candidates.ts";
-import { nearestFirst, recallLayer } from "./layer.ts";
-import { broughtTo, gistsFitted, givenAt, lookOf, oneWholeOf, wholesFitted } from "./looks.ts";
-import { RANK_DEFAULTS, towardsWords } from "./rank.ts";
-import { Reads, regionNeighbours } from "./reads.ts";
+import { broughtTo, lookOf } from "./looks.ts";
+import { RANK_DEFAULTS, rankOrder, towardsWords } from "./rank.ts";
+import type { Thing } from "./reads.ts";
 import type { Asked } from "./roots.ts";
-import { choose, grouped, type Reading, reading, type Shown } from "./view.ts";
-
-/** The share of the room the memories holding an entry may take whole, in hundredths; the layer has the rest. */
-const HOLDERS_SHARE = 75;
+import { rankedAndFitted } from "./view.ts";
 
 type Counting = Readonly<{ count: (text: string) => number }>;
 
@@ -71,9 +68,8 @@ export function notedIn(look: FirstLook | null): string {
 /** A recall by words: what a view asked with the words would bring, ranked with the words weighing most; said after
  * `line` where there is one. */
 export function recallByWords(db: Store, asked: Asked, inView: InView, room: number, o: Counting, line = ""): Recalled {
-  const chosen = choose(db, asked, inView, { ...o, settings: towardsWords(RANK_DEFAULTS) });
-  const { wholes, gists, inViewAlready } = broughtTo(chosen, inView, room, true);
-  const { memories } = lookOf(chosen, wholes, gists, inViewAlready);
+  const ranked = rankedAndFitted(db, asked, inView, { ...o, settings: towardsWords(RANK_DEFAULTS) });
+  const { memories } = lookOf(ranked, inView, broughtTo(ranked, inView, room, true));
   const none = say("recall_found-nothing");
   return memories === null ? { text: line === "" ? none : `${line}\n\n${none}`, memories } : { text: line, memories };
 }
@@ -89,15 +85,16 @@ export function recallById(
   room: number,
   o: Counting,
 ): ByIdCame {
+  const around = (thing: Thing) => aroundThing(db, thing, asked, inView, room, o);
   const nothing = { line: say("recall_asked-nothing"), words: "" };
   if (named.is === "entry") {
-    const memories = aroundEntry(db, named.id, asked, inView, room, o);
+    const memories = around({ is: "entry", id: named.id });
     return memories === null ? nothing : { answer: { text: "", memories } };
   }
   if (named.is === "source") {
     // (one since merged into another is part of that one; one deleted, or that holds nothing, is as if never kept)
     const memory = named.keptAs === null ? null : memoryOfSource(db, named.keptAs);
-    const memories = memory === null ? null : aroundMemory(db, memory, asked, inView, room, o);
+    const memories = memory === null ? null : around({ is: "memory", id: memory });
     return memories === null ? { line: "", words: named.source.text } : { answer: { text: "", memories } };
   }
   const gone = goneFromStore(db, named.id);
@@ -105,7 +102,7 @@ export function recallById(
     return { line: say("recall_deleted", { memory: shownAs }), words: "" };
   }
   // that memory, or the one it was merged into since
-  const memories = aroundMemory(db, gone === null ? named.id : gone.mergedInto, asked, inView, room, o);
+  const memories = around({ is: "memory", id: gone === null ? named.id : gone.mergedInto });
   if (gone === null) {
     return memories === null ? nothing : { answer: { text: "", memories } };
   }
@@ -120,87 +117,29 @@ export function recallById(
 }
 
 /**
- * The memory whole, the region just before and just after it where it is a region's, then the layer one step out from
- * it at gists, as many as fit the room; those in view already after the rest. The memory says how many more are
- * nearby than came (`more_nearby`). Null: the store holds nothing of it to show.
+ * A small curation around one thing: what was asked for, and what the walk from it found, in the room there is, with the
+ * experiences either side of any that comes whole. The
+ * memory asked for says how many more were found than came (`more_nearby`). Null: the store holds nothing of it to show.
  */
-function aroundMemory(db: Store, memory: string, asked: Asked, inView: InView, room: number, o: Counting) {
-  const store = reading(db, o.count);
-  if (store.of(memory) === null || store.holdsNothing(memory)) {
+function aroundThing(db: Store, thing: Thing, asked: Asked, inView: InView, room: number, o: Counting) {
+  const ask: Asked = { ...asked, starts: [thing], startsAlone: true };
+  const chosen = rankedAndFitted(db, ask, inView, { ...o, settings: towardsWords(RANK_DEFAULTS) });
+  const { ranked, memories } = chosen.found;
+  // (one that holds an entry and the walk did not come to is placed after those it did)
+  const holding = new Set(thing.is === "memory" ? [thing.id] : chosen.reads.holdersOf(thing.id).map((one) => one.id));
+  const askedFor =
+    [...ranked, ...rankOrder([...memories.values()])].find(
+      ({ id }) => holding.has(id) && !inView.ownRegions.includes(id),
+    )?.id ?? null;
+  if (thing.is === "memory" && askedFor === null) {
     return null;
   }
-  const own = new Set(inView.ownRegions);
-  const near = regionNeighbours(db, memory, own);
-  const beside = [near.before, near.after].filter((id) => id !== null);
-  const layer = layerFrom(db, `memory ${memory}`, beside, asked, inView, store, (ranked) =>
-    gistsFitted(ranked, room, store),
-  );
-  const order = [
-    ...(near.before === null ? [] : [near.before]),
-    memory,
-    ...(near.after === null ? [] : [near.after]),
-    ...layer.ids,
-  ];
-  const shown: Shown[] = [...new Set(order)]
-    .filter((id) => store.of(id) !== null)
-    .map((id) => ({ id, level: id === memory ? "whole" : "gist" }));
-  return withMoreNearby(grouped(db, shown, store), memory, layer.more);
-}
-
-/**
- * The memories that hold an entry, the nearest to what is asked first: whole as many as fit their share of the room
- * (at least one), the rest at gists; then the layer one step out from the entry. None of a region whose thinking is
- * still in the context. Null: no memory holds it, and it is tied to nothing one holds.
- */
-function aroundEntry(db: Store, entry: string, asked: Asked, inView: InView, room: number, o: Counting) {
-  const store = reading(db, o.count);
-  const reads = new Reads(db);
-  const holding = reads
-    .holdersOf(entry)
-    .map((one) => one.id)
-    .filter((id) => !inView.ownRegions.includes(id) && store.of(id) !== null && !store.holdsNothing(id));
-  const holders = nearestFirst(db, reads, holding, asked);
-  const share = Math.floor((room * HOLDERS_SHARE) / 100);
-  const wholes = wholesFitted(holders, share, store);
-  const layer = layerFrom(db, `line ${entry}`, holders, asked, inView, store, (ranked) =>
-    gistsFitted(ranked, Math.max(0, room - wholes.used), store),
-  );
-  // (held by none, one of those a step out is whole)
-  const notWhole = layer.ids.filter((id) => !givenAt(inView, id, "whole"));
-  const whole = new Set(holders.length > 0 ? wholes.ids : oneWholeOf(notWhole, share, store).ids);
-  const order = [...wholes.ids, ...holders.filter((id) => !wholes.ids.includes(id) && store.hasGist(id)), ...layer.ids];
-  const shown: Shown[] = order
-    .filter((id) => store.of(id) !== null)
-    .map((id) => ({ id, level: whole.has(id) ? "whole" : "gist" }));
-  const first = holders[0];
-  if (shown.length === 0) {
-    return null;
+  const look = lookOf(chosen, inView, broughtTo(chosen, inView, room, false, askedFor));
+  if (look.memories === null || askedFor === null) {
+    return look.memories;
   }
-  const chunks = grouped(db, shown, store);
-  return first === undefined ? chunks : withMoreNearby(chunks, first, layer.more);
-}
-
-/** The layer one step out from `start`, as many as `fit`, those in view already last; and how many more there are. */
-function layerFrom(
-  db: Store,
-  start: string,
-  leaveOut: readonly string[],
-  asked: Asked,
-  inView: InView,
-  store: Reading,
-  fit: (ranked: readonly string[]) => string[],
-): { ids: string[]; more: number } {
-  const own = new Set(inView.ownRegions);
-  const isGiven = (id: string): boolean => givenAt(inView, id, "gist");
-  const layer = recallLayer(db, start, asked, {
-    leaveOut: new Set([...own, ...leaveOut]),
-    inView: new Set([...inView.given.keys(), ...own]),
-    pointAt: isGiven,
-    hasGist: store.hasGist,
-    fit,
-  });
-  const ids = [...layer.ids.filter((id) => !isGiven(id)), ...layer.ids.filter(isGiven), ...layer.pointers];
-  return { ids: [...new Set(ids)], more: layer.more };
+  const shown = new Set(look.came.map((one) => one.memory));
+  return withMoreNearby(look.memories, askedFor, ranked.filter(({ id }) => !shown.has(id)).length);
 }
 
 /** The chunks with the memory named saying how many more are nearby. */

@@ -14,14 +14,16 @@ import { keepSummary } from "./kept-summary.ts";
 import type { End, NewSummary, Plan } from "./plan.ts";
 import { type PieceRead, type ReadingsMade, writeReadings } from "./readings.ts";
 import { writeSmells } from "./smells.ts";
+import type { Spot } from "./spots.ts";
 
 /**
- * `as`: the region written for good, with the state reader's reads of its pieces, the run it is of, and the summaries
- * that could not be made; or "as filed", the region only laid over the store, for the next one or a summary to be shown,
- * which makes no step, events or smells. -> what came of the smells, in numbers, for the run's log (null: none were made).
+ * `as`: the region written for good, with the state reader's reads of its pieces, where in them the words its first looks copied stand, the run it is of, and the summaries that could not be made; or "as filed", the region
+ * only laid over the store, for the next one or a summary to be shown, which makes no step, events or smells.
+ * -> what came of the smells, in numbers, for the run's log (null: none were made).
  */
 export type WrittenAs = Readonly<{
   reads: readonly PieceRead[];
+  spots: readonly Spot[];
   runId: string;
   notMade?: readonly Readonly<{ memory: string; why: string }>[];
 }>;
@@ -149,7 +151,7 @@ export function writePlan(
           .run(one.memory, one.why, region, now);
       }
       const { sniff, things } = writeSmells(store, plan, now);
-      smelled = { things, ...writeReadings(store, sniff, as.reads, plan.smells.learned, now) };
+      smelled = { things, ...writeReadings(store, sniff, as.reads, plan.smells.learned, as.spots, now) };
     }
   })();
   return smelled;

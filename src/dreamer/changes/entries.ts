@@ -8,6 +8,7 @@ import { DECIDED, DREAMER, LOGGED, type LookWriter, listed, type Note, Refused, 
 import { deleteIfUnreachable } from "./gone.ts";
 import { tieEntries } from "./links.ts";
 import { leaves, markPlace, memoriesHolding, placeHeld, putIn } from "./places.ts";
+import { giveSmells } from "./smells.ts";
 
 /** An entry's words, and its kind where one is given, changed wherever it is held. */
 export function changeEntry(
@@ -104,13 +105,7 @@ function write(
       DREAMER,
       JSON.stringify(repeated > 0 ? { kind, repeated } : { kind }),
     );
-  w.db
-    .query(
-      `INSERT INTO smells (sniff_id, memory_id, entry_id, how, created_at)
-        SELECT sniff_id, NULL, ?, min(how), min(created_at) FROM smells
-        WHERE entry_id IN ${inFrom} GROUP BY sniff_id ORDER BY min(id)`,
-    )
-    .run(id, ...from);
+  giveSmells(w, id, from);
   w.event(
     LOGGED.entryWritten,
     DECIDED,

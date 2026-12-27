@@ -32,7 +32,10 @@ import { openStore } from "./store/store.ts";
 import { createThinker } from "./thinker/create-thinker.ts";
 import { createBackground, learnedInStore } from "./work/work.ts";
 
-export async function start(run: string, config: Config, saved: Saved, pause: AbortSignal) {
+/** The person's asking for a new view: `ask` is what is called for it, and `early` that it was before there was a thinker. */
+export type ViewAsks = { ask: () => void; early: boolean };
+
+export async function start(run: string, config: Config, saved: Saved, pause: AbortSignal, views: ViewAsks) {
   // 1. open what the parts share
   const containers = await openContainers(run, config);
   const store = openStore(run);
@@ -57,6 +60,10 @@ export async function start(run: string, config: Config, saved: Saved, pause: Ab
     { config, models, messages, curator, background, changed, container: containers.thinker },
     saved.thinker,
   );
+  views.ask = thinker.askForView;
+  if (views.early) {
+    thinker.askForView();
+  }
   const speaker =
     containers.speaker === null
       ? null

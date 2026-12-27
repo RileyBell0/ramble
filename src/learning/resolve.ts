@@ -17,7 +17,7 @@ import { firstLookRows } from "./first-look-rows.ts";
 import type { Learned, Region } from "./learned.ts";
 import type { Linked } from "./link.ts";
 import { type SourceMet, sourceMet } from "./met.ts";
-import type { End, NewEntry, NewLink, NewMemory, Plan } from "./plan.ts";
+import type { Copied, End, NewEntry, NewLink, NewMemory, Plan } from "./plan.ts";
 import type { Reinforced } from "./reinforce.ts";
 
 /** How near two experiences are, in experiences, for an entry to be kept in only one of them: as far back as the
@@ -37,7 +37,12 @@ const FILES_IT: ReadonlySet<string> = new Set(["append", "settles", "continues"]
 export type NewId = (key: string) => string;
 
 /** Some of the rows to make. */
-type Rows = Readonly<{ memories?: readonly NewMemory[]; entries?: readonly NewEntry[]; links?: readonly NewLink[] }>;
+type Rows = Readonly<{
+  memories?: readonly NewMemory[];
+  entries?: readonly NewEntry[];
+  links?: readonly NewLink[];
+  looked?: readonly Copied[];
+}>;
 
 /** What every part of the resolving reads: the region, the store as it stands, and what the handles stand for in it. */
 type Here = Readonly<{
@@ -98,6 +103,7 @@ export function resolve(
       kept: helped.map((one) => one.to),
       linked: groups.flatMap((group) => group.links.filter((one) => one.kind !== LEARNED_IN).map((one) => one.to)),
       met: [...met.values()],
+      looked: rows.flatMap((one) => one.looked ?? []),
     },
   };
 }
@@ -169,10 +175,11 @@ function sourcesMet({ region, store, newId, met }: Here): Rows[] {
     const first =
       look !== undefined && (isNew || !holdsAnything(store, memory))
         ? firstLookRows(look, memory, (key) => newId(`first look of ${name}: ${key}`))
-        : { entries: [], links: [] };
+        : { entries: [], links: [], looked: [] };
     return {
       memories: isNew ? [sourceMemory(memory, source, name, look?.kept?.description?.identifiedBy ?? {})] : [],
       entries: first.entries,
+      looked: first.looked,
       links: [{ from: { memory: region.id }, kind: OPENED, to: { memory }, createdBy: CODE }, ...first.links],
     };
   });

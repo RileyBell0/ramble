@@ -6,6 +6,7 @@
  *   each learning's     at the point in the region it was learned: narrow, wide and far, on a sniff of its own. One with
  *                       no point of its own borrows its neighbour's: the next one after it that has one, else the last
  *                       before it (the learnings are in the order they were learned)
+ *   each first look's   line, at every place the words it copied from the source stand in the region: narrow and wide
  */
 
 import { type Span, STATE_LAYERS, type StateRead } from "../driver/state-reader.ts";
@@ -22,23 +23,31 @@ import {
 import type { Store } from "../store/store.ts";
 import type { Smells } from "./plan.ts";
 import { addSmell, newSniff } from "./smells.ts";
+import type { Spot } from "./spots.ts";
 
 /** What the state reader gave of one piece of the thinking (`block`: where the piece ends). */
 export type PieceRead = Readonly<{ block: number; model: string; parts: StateRead["parts"] }>;
 
 /** What came of a region's readings, in numbers, for the run's log. */
-export type ReadingsMade = Readonly<{ pieces: number; ownReadings: number; borrowed: number; unplaced: number }>;
+export type ReadingsMade = Readonly<{
+  pieces: number;
+  ownReadings: number;
+  borrowed: number;
+  spots: number;
+  unplaced: number;
+}>;
 
 /** The point in the region's own tokens each kind of reading is taken at, back into what came before it for `far`. */
 const KINDS: readonly ReadingKind[] = SMELLS.storedFar.on ? ["narrow", "wide", "far"] : ["narrow", "wide"];
 
 /** `sniff`: the region's stretch's; `learned`: its learnings, each with where in the region's text it was learned (a
- * byte of it; null: not found). */
+ * byte of it; null: not found); `spots`: where the words its first looks copied stand (`spots.ts`). */
 export function writeReadings(
   db: Store,
   sniff: number,
   reads: readonly PieceRead[],
   learned: Smells["learned"],
+  spots: readonly Spot[],
   now: number,
 ): ReadingsMade {
   writeStretch(db, sniff, reads, now);
@@ -69,6 +78,21 @@ export function writeReadings(
     }
   }
 
+  // a first look's lines, at each place the words it copied stand (nearly always deep in the source, so what is read
+  // there is what the thinker was reading; no far one)
+  let ofSpots = 0;
+  for (const one of spots) {
+    const readings = at?.byte(one.at, ["narrow", "wide"]) ?? [];
+    if (readings.length > 0) {
+      const moment = newSniff(db, sniff, now);
+      for (const reading of readings) {
+        addReading(db, moment, reading, now);
+      }
+      addSmell(db, moment, { entry: one.entry }, "read", now);
+      ofSpots += 1;
+    }
+  }
+
   for (const reading of at?.middle() ?? []) {
     addReading(db, sniff, reading, now);
   }
@@ -76,6 +100,7 @@ export function writeReadings(
     pieces: reads.length,
     ownReadings: own.size,
     borrowed,
+    spots: ofSpots,
     unplaced: learned.length - own.size - borrowed,
   };
 }
@@ -176,7 +201,7 @@ function readingsIn(reads: readonly PieceRead[]) {
   const length = last === undefined ? 0 : last.from + last.tokens;
   return {
     /** every kind, at a byte of the region's text */
-    byte: (byte: number): Reading[] => KINDS.flatMap((kind) => take(kind, tokenAt(spans, line, byte))),
+    byte: (byte: number, kinds = KINDS): Reading[] => kinds.flatMap((kind) => take(kind, tokenAt(spans, line, byte))),
     /** the far one, at the region's middle */
     middle: (): Reading[] => (SMELLS.storedFar.on ? take("far", length / 2) : []),
   };

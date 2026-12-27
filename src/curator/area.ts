@@ -6,14 +6,15 @@
  *   by         meaning alone: nobody is at work, so there is no line of what is being done and no state. What it is
  *              nearest to is the words given with it, or else what the memories it starts from hold
  *   forgotten  entries forgotten in a memory are seen, since the dreamer may bring them back
- *   first      a memory that has changed since the dreamer last saw it whole comes a little ahead
+ *   first      a memory that has changed since the dreamer last saw it whole comes a little ahead; what the dreamer
+ *              itself wrote or reworded does not count as written lately, or it would be sent back to what it has just done
  */
 
 import type { MemoryChunk } from "../shared/context/types.ts";
 import type { Store } from "../store/store.ts";
-import { candidates, type InView, rankRows } from "./candidates.ts";
+import { candidates, type InView, scoresOf } from "./candidates.ts";
 import { fit, type Placed } from "./fit.ts";
-import { memoryVectors, RANK_DEFAULTS, rankOrder, scoresOf, type Useful } from "./rank.ts";
+import { memoryVectors, RANK_DEFAULTS, rankOrder, type Useful } from "./rank.ts";
 import { Reads, rows, rowsIn } from "./reads.ts";
 import type { Embedded } from "./roots.ts";
 import { arranged, grouped, type Reading, reading, type Shown, shownOf, THE_DREAMER } from "./view.ts";
@@ -34,6 +35,7 @@ export type Area = Readonly<{ members: readonly Shown[]; tokens: number }>;
 const NOTHING_IN_VIEW: InView = {
   recent: [],
   lastView: [],
+  lastViewEntries: [],
   ownRegions: [],
   before: Number.MAX_SAFE_INTEGER,
   given: new Map(),
@@ -47,16 +49,15 @@ export function areaFrom(db: Store, from: AreaFrom, count: (text: string) => num
   // gather
   const found = candidates(
     reads,
-    { starts: from.memories, text: near, state: null },
+    { starts: from.memories.map((id) => ({ is: "memory", id })), startsAlone: false, text: near, state: null },
     NOTHING_IN_VIEW,
     RANK_DEFAULTS,
-    aheadIfChanged(db),
+    { usefulOf: aheadIfChanged(db), dreamersChanges: false },
   );
 
   // rank all but those it starts from, which are in it whatever else is
   const starts: Shown[] = from.memories.map((id) => ({ id, level: "whole" }));
-  const rest = found.rows.filter((row) => !from.memories.includes(row.id) && !store.holdsNothing(row.id));
-  const scored = scoresOf(rest, RANK_DEFAULTS);
+  const rest = found.ranked.map((one) => one.id).filter((id) => !from.memories.includes(id));
 
   // fit (an area has no gists: a memory that would come at its gist comes by its summary)
   const withStarts = (placed: readonly Placed[]): Shown[] => [
@@ -70,7 +71,7 @@ export function areaFrom(db: Store, from: AreaFrom, count: (text: string) => num
     room <= 0
       ? starts
       : withStarts(
-          fit(scored, room, {
+          fit(rest, room, {
             sent: (placed) => sizeOf(withStarts(placed)) - taken,
             whole: (id) => store.sizeAt(id, "whole"),
             hasGist: store.hasGist,
@@ -91,14 +92,18 @@ export function aroundMemory(
 ): string[] {
   const reads = new Reads(db, { seesForgotten: true });
   const store = reading(db, count, THE_DREAMER);
-  const layer = oneStepOut(reads, `memory ${memory}`).filter((id) => id !== memory && !store.holdsNothing(id));
+  const layer = oneStepOut(reads, memory);
   if (layer.length === 0) {
     return [];
   }
-  const asked = { starts: [memory], text: whatTheyHold(reads, [memory]), state: null };
-  const ranked = rankOrder(scoresOf(rankRows(reads, asked, layer, new Map(), aheadIfChanged(db)), RANK_DEFAULTS)).map(
-    (one) => one.row.id,
-  );
+  const asked = { text: whatTheyHold(reads, [memory]), state: null };
+  const scores = scoresOf(reads, asked, layer, RANK_DEFAULTS, {
+    recentWork: new Set(),
+    lastView: new Set(),
+    usefulOf: aheadIfChanged(db),
+    dreamersChanges: false,
+  });
+  const ranked = rankOrder([...scores.memories.values()]).map((one) => one.id);
   let left = room;
   return ranked.filter((id) => {
     const size = shown.has(id) ? POINTER_SIZE : store.sizeAt(id, "summary");
@@ -161,7 +166,8 @@ function whatTheyHold(reads: Reads, memories: readonly string[]): Embedded | nul
   return { model: most.model, vector: middle.map((x) => x / length) };
 }
 
-/** The mark that brings a memory a little ahead, given to those that have changed since the dreamer saw them. */
+/** What brings a memory a little ahead: that it has changed since the dreamer saw it, as one that mattered last time does
+ * in a view. */
 const aheadIfChanged =
   (db: Store) =>
   (lines: ReadonlyMap<string, readonly string[]>): Useful => ({

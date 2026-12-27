@@ -5,6 +5,7 @@
  * container call once sent is let finish first, and its answer kept), and where they stood is saved. A run whose starter
  * is gone pauses the same way: no one is left to stop it or see what it says, and a console started again would not know
  * it was going and could carry the same run on a second time, two processes on one folder and store.
+ * SIGUSR2 asks for a new view of memory (`thinker/room.ts`); the run goes on.
  */
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -19,7 +20,7 @@ import { endLine, type RunEnd, runEnd, runFailed } from "./lib/ended.ts";
 import { setTimeZone } from "./lib/zone.ts";
 import { closeLog, logFor, openLog } from "./log/log.ts";
 import { freshSaved, type Saved, savedFrom, saveFileIn } from "./saved.ts";
-import { start } from "./start.ts";
+import { start, type ViewAsks } from "./start.ts";
 import { nextRegionIn, storeIn } from "./store/store.ts";
 
 const run = resolve(process.argv[2] ?? ".");
@@ -42,6 +43,14 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     pause.abort();
   });
 }
+
+const views: ViewAsks = {
+  early: false,
+  ask: () => {
+    views.early = true;
+  },
+};
+process.on("SIGUSR2", () => views.ask());
 
 // the starter: the process `HARNESS_RUN_STARTER` names where it is set (the console sets it to its own, so a starter gone
 // before this line is not missed), else the parent now; gone once the parent is no longer it (this process was
@@ -103,7 +112,7 @@ try {
   setTimeZone(config.timeZone);
   // (what it starts with, written down and said)
   console.error(startedWith(run, config, existsSync(savedFile)));
-  const ended = await start(run, config, await from(config), pause.signal);
+  const ended = await start(run, config, await from(config), pause.signal, views);
   end = runEnd(ended, asked);
   const failed = Object.values(ended).find((one) => one.why === "failed");
   if (end.how === "failed" && failed?.why === "failed") {

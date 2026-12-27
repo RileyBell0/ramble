@@ -1,6 +1,6 @@
 /** The chat open, at the top of every place: how it stands, what it is doing now, and what can be done with it. */
 
-import { Ellipsis, Pause, Play, X } from "lucide-react";
+import { Ellipsis, Pause, Play, RefreshCw, X } from "lucide-react";
 import { DropdownMenu as Menu } from "radix-ui";
 import { useEffect, useState } from "react";
 import type { Plan, Span } from "../types.ts";
@@ -82,6 +82,15 @@ export function Header() {
           {chat.from !== null && ` · begun from the memory of “${chat.from}”`}
         </span>
         <span className="flex-1" />
+        {chat.state === "going" && (
+          <Button
+            disabled={!chat.ours || chat.pausing || chat.viewAsked || doing}
+            title="Bring the thinker a fresh full view of memory: once it has finished the step it is on, it says what it is doing, and memory is chosen for that. Nothing leaves its context"
+            onClick={() => void run(() => act("new-view", chat.id))}
+          >
+            <RefreshCw size={13} /> {chat.viewAsked ? "New view asked for" : "New view"}
+          </Button>
+        )}
         {chat.state === "going" ? (
           <Button disabled={!chat.ours || chat.pausing || doing} onClick={() => void run(() => act("pause", chat.id))}>
             <Pause size={13} /> {chat.shared === null ? "Pause" : "Pause all"}

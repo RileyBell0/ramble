@@ -1,7 +1,7 @@
 /**
- * The thinker's state, read as its context stands: what the curator asks with. The thinker's request as it stands is
- * made one text, and the state reader reads the thinker's own prose in it (its reasoning and what it wrote), to the
- * end; the near and far readings at that end are the state.
+ * The thinker's state, read as its context stands: what the curator asks with. The thinker's request as it stands,
+ * without the memories brought to it (or what was brought would choose what is brought next), is made one text, and the
+ * state reader reads it to the end; the near and far readings at that end are the state.
  *
  * A read is made only where the thinker has said something since the last: asked again with nothing new, the last
  * read is given. No reader, or nothing of the thinker's in its context: none.
@@ -9,6 +9,7 @@
 
 import { type StateReader, stateText } from "../driver/state-reader.ts";
 import type { Context } from "../shared/context/types.ts";
+import { withoutBrought } from "../shared/context/util.ts";
 import type { Instructions } from "../shared/request.ts";
 import { readAsking, type StateAsked } from "../shared/state-readings.ts";
 import { requestOf } from "../thinker/ask-model.ts";
@@ -22,7 +23,7 @@ export function stateReads(reader: StateReader | null, told: () => Instructions)
       if (reader === null) {
         return Promise.resolve(null);
       }
-      const messages = requestOf(context, told()).messages;
+      const messages = requestOf(withoutBrought(context), told()).messages;
       const mine = messages.flatMap((message, at) => (message.role === "assistant" ? [at] : []));
       const made = stateText(messages, (at) => mine.includes(at));
       if (made.prose.length === 0) {

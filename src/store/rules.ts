@@ -16,6 +16,9 @@ export const MEMORY_DELETED = "memory deleted";
 /** The log's kind for the dreamer's merge: written on the memory kept, its note's `merged` the ids merged away. */
 export const MEMORIES_MERGED = "memories merged";
 export const MEMORY_RENAMED = "memory renamed";
+/** The log's kinds for an entry the dreamer wrote, and for one whose words it changed. */
+export const ENTRY_WRITTEN = "written";
+export const ENTRY_REWRITTEN = "entry rewritten";
 
 // -- what a memory is -------------------------------------------------------------------------------------------------
 

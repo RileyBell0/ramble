@@ -1,7 +1,7 @@
 import { timeInWords } from "../../lib/dates.ts";
 import { prepareEntry, tiesToAttrs } from "./prepare-entry.ts";
 import type { Entry, Memory, PreparedEntry, PreparedGroup, PreparedMemory, Seen } from "./types.ts";
-import { reservedId, sortByKey } from "./util.ts";
+import { reservedId, sortByKey, whenAttrs } from "./util.ts";
 
 // how much of a memory each level shows
 const FULLNESS = { whole: 3, summary: 2, gist: 1, line: 0 };
@@ -15,7 +15,10 @@ export function prepareMemory(memory: Memory, seen: Seen): PreparedMemory {
   if (old === undefined || FULLNESS[memory.level] > FULLNESS[old.level]) {
     seen.memories.set(memory.databaseId, memory);
     const content = memory.level === "whole" ? preparedEntries(memory, seen) : memory.summaries[memory.level];
-    return { id, pointer: false, attrs: memoryAttrs(memory, seen), level: memory.level, content, removed: [] };
+    // (a pointer says no time: what it points at has it)
+    const when = memory.when === undefined ? {} : whenAttrs(memory.when.started, memory.when.ended);
+    const attrs = { ...memoryAttrs(memory, seen), ...when };
+    return { id, pointer: false, attrs, level: memory.level, content, removed: [] };
   }
 
   // one only listed here, by its line, is listed by its id alone where it is in view above; its line again where

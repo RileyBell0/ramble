@@ -306,13 +306,16 @@ export function createDrive(folder: string) {
     };
     const note = (id: string, change: Note): void =>
       writeFileSync(join(folder, id, "chat.json"), `${JSON.stringify({ ...runs.noteOf(id), ...change })}\n`);
+    /** waits until its process can be signalled: one that has not opened its log yet would end at the signal */
+    async function listening(it: Going): Promise<void> {
+      while (it.child.exitCode === null && !runs.opened(it.id, it.child.pid)) {
+        await Bun.sleep(50);
+      }
+    }
     async function pauseOne(it: Going): Promise<void> {
       it.pausing = true;
       try {
-        // (a process that has not opened its log yet would end at the signal, and not pause)
-        while (it.child.exitCode === null && !runs.opened(it.id, it.child.pid)) {
-          await Bun.sleep(50);
-        }
+        await listening(it);
         it.child.kill("SIGTERM");
       } catch (error) {
         it.pausing = false;
@@ -456,6 +459,16 @@ export function createDrive(folder: string) {
           throw new Refused("it is not going from here");
         }
         await Promise.all(ours.map(pauseOne));
+      },
+
+      /** its thinker is to be given a new view of memory, at its next step */
+      async newView(id: string): Promise<void> {
+        const it = driving(id);
+        if (it === null || it.pausing) {
+          throw new Refused("it is not going from here");
+        }
+        await listening(it);
+        it.child.kill("SIGUSR2");
       },
 
       /** the chat deleted, whole: its folder, its memory and its containers */

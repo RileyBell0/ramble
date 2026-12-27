@@ -77,12 +77,12 @@ met.
   offshoots (`filed.ts`) every step after reads; Link (`link.ts`) beside Reinforce (`reinforce.ts`); `resolve.ts`,
   which turns what they said into the rows to make (`plan.ts`) and is the one place a handle becomes something in the
   store; the memory summaries (`summarise.ts`, and `read-summary.ts`, the call); and the write (`write-plan.ts`, with
-  `smells.ts`, what mattered, and `readings.ts`, what the state reader read). `shown.ts` is what the
-  steps are shown, and `create-learning.ts` learning as the run has it. A region begins once the one before it is
+  `smells.ts`, what mattered, `spots.ts`, where the words a first look copied stand, and `readings.ts`, what the state
+  reader read). `shown.ts` is what the steps are shown, and `create-learning.ts` learning as the run has it. A region begins once the one before it is
   filed, and each is written whole and in order.
 - `curator/`: the thinker's memory view, a recall and the recent history, as plain functions over the store, the
   embedder and the state reader; no language model chooses (`curator.ts` wires the pieces; `roots.ts`, `walks.ts`,
-  `rank.ts` and `groups.ts` are the stages).
+  `rank.ts`, `fit.ts` and `groups.ts` are the stages).
 - `dreamer/`: a look over what learning touched, tending memories in areas, rooted in the regions' own memories and
   looked at together (`dream.ts`; the curator makes each area, `curator/area.ts`, on a thread of its own,
   `area-worker.ts`; `tools/` a file for each tool; `handles.ts` what each M1, E1 and N1 names; `pending.ts` an area's

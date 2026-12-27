@@ -24,6 +24,7 @@ import {
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { broughtFrom } from "../came.ts";
 import type { Details, GraphLink, GraphNode, History, Through } from "../types.ts";
 import { atlas } from "./atlas.ts";
 import { Button, useKept } from "./bits.tsx";
@@ -57,11 +58,15 @@ type Lit = Map<string, "start" | "walked">;
 type Road = { start: string; ties: string[]; to: string };
 /** What a look brought: those it began from, and those it walked to, with the ties it went by to each. */
 function litBy(came: Details[]): { lit: Lit; roads: Road[] } {
-  const lit: Lit = new Map(came.map(({ memory, how }) => [String(memory), how === "root" ? "start" : "walked"]));
   const roads = came.flatMap(({ memory, how, from }) => {
     const { start, via = [] } = (from ?? {}) as { start?: { id: string }; via?: string[] }; // cast: as the curator logs it
     return how === "root" || start === undefined ? [] : [{ start: start.id, ties: via, to: String(memory) }];
   });
+  const { memories, starts } = broughtFrom(came);
+  const lit: Lit = new Map(memories.map((id) => [id, "walked"]));
+  for (const start of starts) {
+    lit.set(start, "start");
+  }
   return { lit, roads };
 }
 
@@ -189,8 +194,8 @@ export default function MemoryMap({ history, steps, picked, came, oneLook, follo
   // how many ties each thing lit is from where the looking began, by the ties between them alone
   const far = useMemo(() => {
     const within = new Map([...lit.keys()].filter((id) => laid.byId.has(id)).map((id): [string, string[]] => [id, []]));
-    for (const { from, to, kind } of there.links) {
-      if (kind !== "holds" && from !== to) {
+    for (const { from, to } of there.links) {
+      if (from !== to) {
         const [a, b] = [within.get(from), within.get(to)];
         if (a !== undefined && b !== undefined) {
           a.push(to);
@@ -238,13 +243,15 @@ export default function MemoryMap({ history, steps, picked, came, oneLook, follo
     () =>
       lines.flatMap((line): Line[] => {
         const [a, b] = [far.get(line.from.id), far.get(line.to.id)];
-        return line.kind === "holds" || a === undefined || b === undefined
-          ? []
-          : [{ ...line, colour: farColour(a), till: farColour(b) }];
+        return a === undefined || b === undefined ? [] : [{ ...line, colour: farColour(a), till: farColour(b) }];
       }),
     [lines, far],
   );
   const memories = useMemo(() => there.nodes.filter((one) => one.is === "memory").length, [there]);
+  const litMemories = useMemo(
+    () => [...far.keys()].filter((id) => laid.byId.get(id)?.is === "memory").length,
+    [far, laid],
+  );
 
   // each road as the lines it goes by, past any that is hidden
   const roadLines = useMemo(() => {
@@ -328,7 +335,9 @@ export default function MemoryMap({ history, steps, picked, came, oneLook, follo
           In view
           {follow && !oneLook && (
             <span className="tabular-nums">
-              {far.size === 0 ? "none" : `${far.size} (${((100 * far.size) / Math.max(1, memories)).toFixed(1)}%)`}
+              {litMemories === 0
+                ? "none"
+                : `${litMemories} (${((100 * litMemories) / Math.max(1, memories)).toFixed(1)}%)`}
             </span>
           )}
         </label>

@@ -10,7 +10,15 @@ import { LOOK_EVERY } from "../../src/dreamer/create-dreamer.ts";
 import { cadenceOn } from "../../src/dreamer/marks.ts";
 import { machineNow } from "../../src/lib/dates.ts";
 import { type Saved, savedFrom, saveFileIn } from "../../src/saved.ts";
-import { CHAIN_CHARS, regionsThatCouldLeave, sizeOf, type Thinking, thoughtPast } from "../../src/thinker/room.ts";
+import {
+  CHAIN_CHARS,
+  regionsThatCouldLeave,
+  sizeOf,
+  type Thinking,
+  thoughtPast,
+  VIEW_EVERY,
+  workSinceView,
+} from "../../src/thinker/room.ts";
 import { newlyMet, regionsOf } from "../../src/work/work.ts";
 import type { Memories } from "./memory.ts";
 import { Refused, type Runs } from "./runs.ts";
@@ -146,6 +154,8 @@ export function createStatus(runs: Runs, memories: Memories) {
       open: within(regions.at(-1)?.to ?? left),
       could: sizeOf(context.blocks.slice(0, Math.max(0, (could.at(-1)?.to ?? left) - left))),
       needed: CHAIN_CHARS,
+      since: workSinceView(thinking, saved.thinker.room),
+      every: VIEW_EVERY,
     };
   }
 

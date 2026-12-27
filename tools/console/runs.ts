@@ -9,6 +9,7 @@ import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { SharedChat } from "../../src/config.ts";
+import { broughtFrom } from "./came.ts";
 import { looksIn, partsOf, sharesOf } from "./sent-parts.ts";
 import type {
   Call,
@@ -88,12 +89,20 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
     details: JSON.parse(row.details) as Details, // cast: the log keeps an object
   });
 
+  /** whether a view asked for is still to be made: none has been since */
+  const viewAsked = (id: string): boolean =>
+    rows(
+      id,
+      `SELECT 1 FROM happened h WHERE h.what = 'a new view was asked for'
+         AND NOT EXISTS (SELECT 1 FROM doing WHERE what = 'choosing a view' AND how = 'done' AND ended >= h.at) LIMIT 1`,
+    ).length > 0;
+
   function chat(id: string): Chat {
     const run = folderOf(id);
     const note = noteOf(id);
     const config = configOf(run);
     const lines = messagesIn(join(run, "chat.jsonl"));
-    const ended = jsonIn(join(run, "ended.json")) as { how: string; why: string; at: number } | null; // cast: as `src/run.ts` writes it
+    const ended = jsonIn(join(run, "ended.json")) as (End & { at: number }) | null; // cast: as `src/run.ts` writes it
     const [process_] = rows<{ pid: number }>(
       id,
       "SELECT json_extract(details, '$.pid') AS pid FROM doing WHERE within IS NULL AND ended IS NULL ORDER BY id DESC LIMIT 1",
@@ -118,6 +127,7 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
       ),
       ours: ours !== null,
       pausing: ours?.pausing ?? false,
+      viewAsked: ours !== null && viewAsked(id),
       // (it may have been deleted since)
       from:
         note.from === undefined ? null : existsSync(join(runs, note.from)) ? nameOf(note.from) : "a chat deleted since",
@@ -143,6 +153,7 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
         moved: 0,
         ours: false,
         pausing: false,
+        viewAsked: false,
         from: null,
         internal: false,
         pinned: false,
@@ -346,11 +357,8 @@ export function createRuns(runs: string, driving: (id: string) => { pausing: boo
       const looks = looksIn(partsOf(wentIn(id, last.kept).sent), this.looks(id), last.began, (then) =>
         time.format(then * 1000),
       );
-      const starts = new Map<string, boolean>();
-      for (const { memory, how } of looks.flatMap((look) => (look === null ? [] : this.came(id, look.id)))) {
-        starts.set(String(memory), starts.get(String(memory)) === true || how === "root");
-      }
-      const found = { began: last.began, memories: [...starts].map(([one, start]) => ({ id: one, start })) };
+      const came = looks.flatMap((look) => (look === null ? [] : this.came(id, look.id)));
+      const found = { began: last.began, ...broughtFrom(came) };
       views.set(key, found);
       return found;
     },
@@ -504,15 +512,17 @@ const SPENT = `total(usd) FILTER (WHERE model NOT LIKE 'claude-%') AS usd,
 const IN = `(coalesce(tokens_in, 0) + coalesce(cache_read, 0) + iif(model LIKE 'claude-%', coalesce(cache_write, 0), 0))`;
 const CALL = `id, within, part, began, ended, how, error, model, host, ${IN} AS tokens_in, cache_read, cache_write, tokens_out, reasoning, usd, details`;
 
+/** How a run ended, and by which of its parts. */
+type End = { how: string; by?: string | null; why: string };
 /** Why a chat is not going, where it was not simply paused. */
-function whyEnded(ended: { how: string; why: string } | null, begun: number): string | null {
+function whyEnded(ended: End | null, begun: number): string | null {
   if (ended === null) {
     return begun === 0 ? null : "Its process ended without saving. Carrying on goes back to its last save.";
   }
   const paused = ended.how === "paused as asked";
   return paused && ended.why.startsWith("SIG")
     ? null
-    : `${paused ? "Paused" : ended.how === "failed" ? "Failed" : "Refused"}: ${ended.why}`;
+    : `${paused ? "Paused" : ended.how === "failed" ? "Failed" : `Refused${ended.by ? ` (the ${ended.by})` : ""}`}: ${ended.why}`;
 }
 
 /** A reply without what the page never shows of it: the provider's own form, and the examples made for it. */

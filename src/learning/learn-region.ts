@@ -38,6 +38,7 @@ import type { NewSummary, Plan } from "./plan.ts";
 import type { PieceRead } from "./readings.ts";
 import { reinforce } from "./reinforce.ts";
 import { type NewId, resolve } from "./resolve.ts";
+import { spotsOf } from "./spots.ts";
 import { type Embedder, summarise } from "./summarise.ts";
 import { writePlan } from "./write-plan.ts";
 
@@ -178,6 +179,7 @@ export function learner(models: Models, store: Store, reads: Reads, embedder: Em
       for (;;) {
         const landed = dreamerLandings(store);
         const plan = resolve(learned, store, newId);
+        const spots = await log.during("placing first looks", {}, () => spotsOf(plan.smells.looked, working));
         const { summaries, notMade } = await log.during(
           "summarising",
           {},
@@ -192,7 +194,7 @@ export function learner(models: Models, store: Store, reads: Reads, embedder: Em
           had = summaries;
           continue;
         }
-        const smells = writePlan(store, plan, summaries, { reads: pieces, runId, notMade });
+        const smells = writePlan(store, plan, summaries, { reads: pieces, spots, runId, notMade });
         const { memories, entries, links, repeats } = plan;
         const { left } = filedAs;
         log.happened("a region was written", { memories, entries, links, repeats, notFiled: left, smells });

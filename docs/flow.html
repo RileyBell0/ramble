@@ -1048,24 +1048,26 @@
         <b>Roots</b
         ><span
           >Its answer is embedded, and used alongside its current state (as
-          interpreted by the local model) to find the closest memories by these
-          metrics.</span
+          interpreted by the local model) to score every memory and entry in the
+          store. The closest 15 are the roots.</span
         >
       </li>
       <li class="">
         <b>Walks</b
         ><span
-          >These metrics, plus several modifiers (e.g. logarithmic-ish time
-          since it was made/used) direct where the view expands from these
-          roots</span
+          >Each root sends out five threads, which follow links by chance,
+          leaning to the closest, until each finds five new memories. Small
+          modifiers (e.g. it was just used, or was in the last view) add to a
+          score</span
         >
       </li>
       <li class="">
         <b>Rank and fit</b
         ><span
-          >All roots and walked memories are weighted and ranked, forming a view
-          within budget (lowering detail for lower ranked memories, some are cut
-          out for the budget to fit)</span
+          >Everything the threads found is ranked, along with the last view's
+          memories, forming a view within budget (lowering detail for lower
+          ranked memories, some are cut out for the budget to fit). An
+          experience shown whole brings the one before and after it</span
         >
       </li>
       <li class="lead">

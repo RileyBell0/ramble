@@ -528,7 +528,26 @@ export function othersAnswer(part: Part, seen: Seen, o: { cutFirst?: boolean } =
       // (a reading names its source: first with an ordinary name and a reserved one, which is answered as
       // not kept; then put right, an opened file's kind given again, so the run carries a changed kind)
       const answers = seen.messages.filter((one) => one.role === "tool");
-      const description = (identified_by: Readonly<Record<string, string>>): Answer => ({
+      // (and a line that copies the source's first words, whose place in the thinking is then read)
+      const copied = (/<source[^>]*>([\s\S]*?)<\/source>/.exec(view)?.[1] ?? "")
+        .split("\n")
+        .map((line) => line.replace(/<[^>]*>/g, "").trim())
+        .find((line) => line.split(" ").length > 2 && !line.includes("&"));
+      const noted: readonly Call[] =
+        copied === undefined
+          ? []
+          : [
+              {
+                name: "know",
+                args: {
+                  key: "first",
+                  text: "The source opens with what it is about.",
+                  rests_on: [{ on: "the source", words: [copied] }],
+                  about: [{ name: "garden project", kind: "project" }],
+                },
+              },
+            ];
+      const description = (identified_by: Readonly<Record<string, string>>, also: readonly Call[] = []): Answer => ({
         reasoning: "The reading step's answer.",
         text: "",
         calls: [
@@ -540,12 +559,13 @@ export function othersAnswer(part: Part, seen: Seen, o: { cutFirst?: boolean } =
               identified_by,
             },
           },
+          ...also,
         ],
       });
       if (answers.length === 0) {
-        return description({ project: "garden", day: "today" });
+        return description({ project: "garden", day: "today" }, noted);
       }
-      if (answers.length === 1 && (answers[0]?.text ?? "").startsWith("Error: not kept")) {
+      if (answers.length === 1 + noted.length && (answers[0]?.text ?? "").startsWith("Error: not kept")) {
         return description(
           view.includes('<source kind="file"') ? { project: "garden", kind: "garden file" } : { project: "garden" },
         );

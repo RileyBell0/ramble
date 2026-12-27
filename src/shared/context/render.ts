@@ -25,7 +25,13 @@ export function renderMemories(chunks: PreparedMemoryChunk[], config: Config): X
     if (isListed(chunk)) {
       return [];
     }
-    return "memories" in chunk ? [renderStretch(chunk, "stretch", config) ?? []].flat() : [renderMemory(chunk, config)];
+    if (!("memories" in chunk)) {
+      return [renderMemory(chunk, config)];
+    }
+    // (pointers alone are no stretch: each stands by itself)
+    return chunk.memories.every((memory) => memory.pointer)
+      ? chunk.memories.map((memory) => renderMemory(memory, config))
+      : [renderStretch(chunk, "stretch", config) ?? []].flat();
   };
 
   const drawn = chunks.flatMap((chunk) => {
@@ -45,8 +51,7 @@ export function renderMemories(chunks: PreparedMemoryChunk[], config: Config): X
   return lines.length === 0 ? drawn : [...drawn, el("also_came_to_mind", {}, [], `\n${lines.join("\n")}\n`)];
 }
 
-// a run of regions: its memories' ids, when it began and ended (the end only where it reads differently from the
-// start), and what is inside. Null: it holds no memory
+// a run of regions: its memories' ids, when it began and ended, and what is inside. Null: it holds no memory
 export function renderStretch(
   stretch: PreparedStretch,
   tag: "stretch" | "recent_history",
@@ -57,11 +62,11 @@ export function renderStretch(
   }
   const attrs = {
     [`${config.idName}s`]: stretch.memories.map((memory) => `M${memory.id}`).join(", "),
-    start: stretch.started,
-    end: stretch.ended === stretch.started ? null : stretch.ended,
+    ...stretch.attrs,
   };
   // each region's entries, flat. A region keeps its own element where the reader is shown them apart, where it is
-  // shown by its summary, and where it has lost entries (which only its own element can say). The entries are read
+  // shown by its summary (an older chat's save may have one), and where it has lost entries (which only its own element
+  // can say). The entries are read
   // one after another, so a time is said once across the regions too
   const said = { last: undefined };
   const inside = timesSaidOnce(stretch.memories, config, said).flatMap((memory) => {

@@ -5,13 +5,14 @@
  * - each region keeps its smell (its blocks' own text, `learning/readings.ts`);
  * - each learning with a point keeps a NARROW reading (a few spans ending at the point: the frame of mind there, a
  *   summing-up its own signal), a WIDE one (a bell over the spans around it: the kind of work) and a FAR one reaching
- *   a few thousand tokens back (what led up to it; `storedFar`);
- * - the curator asks with a NEAR reading (a short half-bell back from now: one reaching further back across a change of work would match no better than chance, and where the work changed cannot be known here) and a FAR one (a few thousand tokens back: a
- *   shared recent history). Each is its own way in, and the near comes first: the far has fewer starts and a smaller
- *   share of what a look brings (`priority`);
+ *   a few thousand tokens back (what led up to it; `storedFar`, a setting the scenario runs compare);
+ * - the curator asks with a NEAR reading (a short half-bell back from now: reaching further back across a change of
+ *   work falls to chance, and where the work changed cannot be known here, so the read is
+ *   kept short); a FAR one (a few thousand tokens back: a shared recent history) is read with it, and not used in
+ *   choosing;
  * - both sides read the thinker's context as it had it, results and all (`asking`): a block's own stretch, its results
- *   with it, at its close, so a learning's point may sit anywhere in it, and the request at now. Stored and asked
- *   readings are so made of the same kind of text.
+ *   with it, at its close, so a learning's point may sit anywhere in it, and the request at now, so stored and asked readings are made of the
+ *   same kind of text.
  *
  * Every width and shape is a setting (`SMELLS`), so other values can be tried; the run uses the defaults.
  */
@@ -32,8 +33,8 @@ export type SmellSettings = Readonly<{
   narrow: Shape;
   /** a learning's wide reading: a bell over the region's spans around its point */
   wide: Shape;
-  /** a learning's far reading, back from its point into what came before the region, and a region's at its middle;
-   * the far ask then searches these alone (a far reading against the narrow and wide ones does not find shared history); off, the far ask searches the regions' smells and the narrow and wide readings */
+  /** a learning's far reading, back from its point into what came before the region, and a region's at its middle:
+   * stored, since it cannot be made later, and not used in choosing */
   storedFar: Readonly<{ on: boolean; shape: Shape }>;
   /** the near asking reading, back from now */
   near: Shape;
@@ -47,10 +48,6 @@ export type SmellSettings = Readonly<{
    * and all (a block's own stretch, what came before it its lead; the request at now); `prose`, the thinker's own prose
    * alone */
   asking: "context" | "prose";
-  /** the near reading first: how many walk starts each near and far list gives, and the far
-   * lists' share of what a look brings, against the near lists' (what only the far lists brought, past that share of
-   * what the near lists brought, is left out; 0: none) */
-  priority: Readonly<{ nearStarts: number; farStarts: number; farShare: number }>;
 }>;
 
 /** The defaults, the run's. */
@@ -62,7 +59,6 @@ export const SMELLS: SmellSettings = {
   far: { shape: "flat", back: 2048, ahead: 0 },
   read: { mode: "continuous", coldTokens: 4096 },
   asking: "context",
-  priority: { nearStarts: 3, farStarts: 1, farShare: 1 / 3 },
 };
 
 /** A span placed on a line of tokens: where it begins (`from`, in the part's tokens; before 0 for what came before
@@ -186,8 +182,8 @@ function reachBack(shape: Shape): number {
 }
 
 /**
- * What the curator asks with: the near and the far readings at now, at `STATE_LAYERS`, by the reader's model
- * (`<reader>@<layers>`, as the stored readings are named); either null where nothing was read for it.
+ * The thinker's state: the near reading at now, which the curator asks with, and the far one, at `STATE_LAYERS`, by the reader's model
+ * (`<reader>@<layers>`, as the stored sniffs are named); either null where nothing was read for it.
  */
 export type StateAsked = Readonly<{ model: string; near: Float32Array | null; far: Float32Array | null }>;
 
