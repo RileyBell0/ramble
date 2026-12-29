@@ -2,7 +2,8 @@
  * The curator's view, as data: the curator chooses which memories come to mind and at what level, and
  * hands them back as the context holds them (`shared/context`). It numbers nothing and keeps nothing between calls:
  * the context holds which ids are reserved, and the drawer says what is whole and what is a pointer. It draws only to
- * measure: a memory's size is the size the thinker will be sent it at.
+ * measure: a memory's size is what it comes to drawn by itself as the thinker is sent it, and a view is fitted by
+ * adding those up.
  *
  *   gather   the memories found: for a view, a look or a recall by words the crowd feeds, the memories the crowd
  *            stands on most, as many as leave a view's list of them left out; where there is no crowd, and for a
@@ -130,17 +131,11 @@ function fittedFrom(found: readonly Scored[], size: number, most: number, store:
   const ids = ranked.map((one) => one.id);
   const fitted = (room: number): readonly Placed[] =>
     fit(ids, room, {
-      sent: (tried) => {
-        const at = shownOf(tried);
-        return store.sizeOf(
-          arranged(
-            at,
-            [],
-            at.map((one) => one.id),
-            store,
-          ),
-        );
-      },
+      // (each memory's own size at its level, measured once and added up. It is near what they come to drawn together
+      // and not the same: over it where two of them hold the same entry, which is drawn once, and a little under it
+      // for what joining them adds and for ids, which run longer in a whole view. A view's size is aimed at, not kept to the token; and the fit tries many
+      // arrangements, each of which drawn whole to be measured would cost more than all the rest of a curation)
+      sent: (tried) => tried.reduce((sum, { id, level }) => sum + (level === null ? 0 : store.sizeAt(id, level)), 0),
       whole: (id) => store.sizeAt(id, "whole"),
       hasGist: store.hasGist,
       oneWhole: true,

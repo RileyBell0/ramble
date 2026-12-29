@@ -10,7 +10,8 @@
  * Last of all, with `oneWhole`: where nothing came out whole, it is done again with one memory whole no matter what,
  * the best that fits, or where none does the best. An area asks for none: those it starts from are.
  *
- * What is measured is the memories drawn together as they will be sent, so an entry two of them hold is counted once.
+ * What an arrangement comes to is the caller's to say (`sent`): a view adds up each memory's own size at its level,
+ * and an area measures its memories drawn together.
  */
 
 export type Level = "whole" | "summary" | "gist";
@@ -26,7 +27,7 @@ const BY_SUMMARY = 0.33;
 const BY_GIST = 0.22;
 
 type Sizes = Readonly<{
-  /** what these memories come to, drawn together as they are sent */
+  /** what these memories come to at these levels */
   sent: (placed: readonly Placed[]) => number;
   /** what one memory comes to whole, by itself */
   whole: (id: string) => number;
