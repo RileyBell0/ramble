@@ -4,8 +4,8 @@
  * in.
  *
  * The `cue` a tool is offered with is no part of the call: it is taken off before the call is checked or run, so every tool
- * answers exactly as it would have without it. What the cues bring is fetched once for a whole reply, with the last
- * of its calls, and stands after that reply's results.
+ * answers exactly as it would have without it. What the cues bring is fetched once for a whole reply, once the last
+ * of its calls has its result (`cuesLookWith`, the thinker's `lookForCues`), and stands after that reply's results.
  */
 
 import { isObject } from "../lib/json.ts";
@@ -22,12 +22,10 @@ import { dismiss } from "./dismiss.ts";
 import { note } from "./note.ts";
 import { open } from "./open.ts";
 import { prompt } from "./prompts.ts";
-import { callsToRun, type Ran, withResult } from "./thinker.ts";
+import { callsToRun, type Ran } from "./thinker.ts";
 
 type Call = Extract<Block, { kind: "call" }>;
 type View = Extract<Block, { kind: "view" }>;
-/** What a call did, before what the reply's cues bring is added. */
-type Did = Omit<Ran, "brought">;
 
 /** A cue as the thinker wrote it, and the call it was on. */
 export type Cue = Readonly<{ call: string; tool: string; cue: string }>;
@@ -66,9 +64,27 @@ export function runCallWith(handles: ToolHandles) {
   return async (made: Call, context: Context, stop: AbortSignal): Promise<Ran> => {
     const call = withoutCue(made);
     const refusal = toTheChatItself(call, handles) ?? refusalOf(call, handles);
-    const ran = refusal === null ? await run(call, context, handles, stop) : said(call, refusal.answer, handles.now());
-    const brought = await broughtByCues(made, withResult(context, ran), handles, stop);
-    return { ...ran, brought };
+    return refusal === null ? run(call, context, handles, stop) : said(call, refusal.answer, handles.now());
+  };
+}
+
+/**
+ * What the cues of a reply bring, fetched once its calls have all had their results, so it is one look for the whole
+ * reply. `context`: as it stands with the last of those results in.
+ */
+export function cuesLookWith(handles: ToolHandles) {
+  return async (context: Context, stop: AbortSignal): Promise<View[]> => {
+    if (callsToRun(context).length > 0) {
+      return [];
+    }
+    const cues = callsOfLastReply(context).flatMap((call) => {
+      const cue = call.args["cue"];
+      return takesCue(call.name) && typeof cue === "string" && cue.trim() !== ""
+        ? [{ call: call.id, tool: call.name, cue }]
+        : [];
+    });
+    const view = cues.length === 0 ? null : await handles.memoryCued(cues, context, stop);
+    return view === null ? [] : [view];
   };
 }
 
@@ -93,7 +109,7 @@ function toTheChatItself(call: Call, { other }: ToolHandles): { answer: string }
 }
 
 /** A call that may run. Its own tools read its context or reach memory; every other call runs in its container. */
-async function run(call: Call, context: Context, handles: ToolHandles, stop: AbortSignal): Promise<Did> {
+async function run(call: Call, context: Context, handles: ToolHandles, stop: AbortSignal): Promise<Ran> {
   switch (call.name) {
     case "dismiss": {
       const { dismissed, answer } = dismiss(context, String(call.args["source"] ?? "").trim());
@@ -171,7 +187,7 @@ async function run(call: Call, context: Context, handles: ToolHandles, stop: Abo
  * what it brought in): the file it read, or else the call itself. The memory the store keeps of that source stands
  * beside it. The tool's own refusal (a file not there, a path it will not take) is no source: it is just what was said.
  */
-async function inContainer(call: Call, context: Context, handles: ToolHandles, stop: AbortSignal): Promise<Did> {
+async function inContainer(call: Call, context: Context, handles: ToolHandles, stop: AbortSignal): Promise<Ran> {
   const got = await handles.inContainer(call, stop);
   if (got.refused) {
     return said(call, got.text, handles.now());
@@ -198,7 +214,7 @@ async function held(
   context: Context,
   handles: ToolHandles,
   stop: AbortSignal,
-): Promise<Did> {
+): Promise<Ran> {
   const source: Source = {
     ...what,
     id: numberFor(context, what),
@@ -232,34 +248,14 @@ function numberFor(context: Context, { is, attrs }: Pick<Source, "is" | "attrs">
   return free;
 }
 
-/**
- * What the cues of a reply bring, fetched with the last of its calls so it is one look for the whole reply. `context`
- * is the context with that last call's result in.
- */
-async function broughtByCues(made: Call, context: Context, handles: ToolHandles, stop: AbortSignal): Promise<View[]> {
-  if (callsToRun(context).length > 0) {
-    return [];
-  }
-  const cues = callsOfLastReply(context, made).flatMap((call) => {
-    const cue = call.args["cue"];
-    return takesCue(call.name) && typeof cue === "string" && cue.trim() !== ""
-      ? [{ call: call.id, tool: call.name, cue }]
-      : [];
-  });
-  const view = cues.length === 0 ? null : await handles.memoryCued(cues, context, stop);
-  return view === null ? [] : [view];
-}
-
-/** The calls of the reply this call was made in: those that stand with it, with only the model's own words between. */
-function callsOfLastReply(context: Context, made: Call): Call[] {
-  const at = context.blocks.findIndex((block) => block.kind === "call" && block.id === made.id);
-  const notOfReply = (block: Block): boolean =>
-    block.kind !== "call" && block.kind !== "text" && block.kind !== "reasoning";
-  const before = context.blocks.slice(0, at).findLastIndex(notOfReply);
-  const after = context.blocks.findIndex((block, index) => index > at && notOfReply(block));
-  return context.blocks
-    .slice(before + 1, after === -1 ? undefined : after)
-    .flatMap((block) => (block.kind === "call" ? [block] : []));
+/** The calls of the last reply: those that stand before the results the context ends with, with only the model's own
+ * words between. */
+function callsOfLastReply(context: Context): Call[] {
+  const results = context.blocks.findLastIndex((block) => block.kind !== "result") + 1;
+  const ofReply = (block: Block): boolean =>
+    block.kind === "call" || block.kind === "text" || block.kind === "reasoning";
+  const before = context.blocks.slice(0, results).findLastIndex((block) => !ofReply(block));
+  return context.blocks.slice(before + 1, results).flatMap((block) => (block.kind === "call" ? [block] : []));
 }
 
 const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -286,7 +282,7 @@ function withoutCue(call: Call): Call {
 
 /** A result that is only what was said, with the memories it brought back where it is a `recall`'s: nothing the
  * thinker holds as a source. */
-function said(call: Call, text: string, at: Temporal.Instant, recalled: MemoryChunk[] | null = null): Did {
+function said(call: Call, text: string, at: Temporal.Instant, recalled: MemoryChunk[] | null = null): Ran {
   return {
     result: {
       kind: "result",

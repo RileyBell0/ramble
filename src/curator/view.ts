@@ -4,7 +4,10 @@
  * the context holds which ids are reserved, and the drawer says what is whole and what is a pointer. It draws only to
  * measure: a memory's size is the size the thinker will be sent it at.
  *
- *   gather   what a walk from the look's roots finds, and the last view's, the best first    (`candidates.ts`)
+ *   gather   the memories found: for a view, a look or a recall by words the crowd feeds, the memories the crowd
+ *            stands on most, as many as leave a view's list of them left out; where there is no crowd, and for a
+ *            recall by id, what a walk from the roots finds, and the last view's (`candidates.ts`)
+ *   order    those found by their scores, the best first
  *   fit      each at the level that fits the size asked, room kept for those only listed
  *   widen    the experiences either side of any placed whole, whole too, whatever they come to
  *   group    those that belong together                                                      (`groups.ts`)
@@ -19,18 +22,25 @@ import type { MemoryCame } from "../shared/tool-run.ts";
 import { readMemory } from "../store/read-memory.ts";
 import { regionNeighbourSql } from "../store/rules.ts";
 import type { Store } from "../store/store.ts";
-import { candidates, type InView } from "./candidates.ts";
+import { type Candidates, candidates, type FromCrowd, fromCrowd, type InView } from "./candidates.ts";
 import { fit, type Level, type Placed } from "./fit.ts";
 import { groupView, tiesAmong } from "./groups.ts";
-import { RANK_DEFAULTS, type RankSettings, usefulIn } from "./rank.ts";
+import { RANK_DEFAULTS, type RankSettings, rankOrder, type Scored, usefulIn } from "./rank.ts";
 import { Reads, rows } from "./reads.ts";
 import { lastRecord } from "./region-reads.ts";
 import type { Asked } from "./roots.ts";
 
 export type { InView } from "./candidates.ts";
 
-/** At most this many memories that also came to mind, a line each. */
-const ALSO_CAME_TO_MIND = 60;
+/** At most this many memories that also came to mind, a line each, at a view's close. It is the one number wherever
+ * the crowd feeds a curation, a view's or a look's: memories are taken from the crowd until the fit leaves this many
+ * out (`fedByCrowd`), and these are the ones kept of those left out. In a view they are the ones listed; a look
+ * gives some of them by their gists. */
+const ALSO_CAME_TO_MIND = 20;
+
+/** At most this many of those left out are kept where a walk found them and they are not a view's: for a recall by
+ * id, and for a look or a recall by words where there is no crowd. */
+const LEFT_OUT_KEPT = 60;
 
 /** How a memory is drawn to measure it: as the thinker is sent it. */
 const DRAWN_AS: Config = { idName: "id", apart: false, everyLearnedAt: false, callHandles: false };
@@ -44,13 +54,25 @@ export type ViewChosen = Readonly<{
   came: readonly MemoryCame[];
 }>;
 
+/** How a curation is made: how its memories are sized; what it is ranked and fitted by; where the crowd feeds it, the
+ * crowd's places, the most stood on first; and, where a walk finds it, how many of those left out it keeps (a view:
+ * those it lists). */
+type Making = Readonly<{
+  count: (text: string) => number;
+  settings?: RankSettings;
+  crowd?: readonly string[] | null;
+  leftOut?: number;
+}>;
+
+/** A view at a cut. `crowd`: the crowd's places, the most stood on first (null: there is no crowd, and the view is
+ * found by its roots and the walk from them). */
 export function curateView(
   db: Store,
   asked: Asked,
   inView: InView,
-  o: Readonly<{ count: (text: string) => number; settings?: RankSettings }>,
+  o: Readonly<{ count: (text: string) => number; settings?: RankSettings; crowd?: readonly string[] | null }>,
 ): ViewChosen {
-  const chosen = choose(db, asked, inView, o);
+  const chosen = choose(db, asked, inView, { ...o, leftOut: ALSO_CAME_TO_MIND });
   const { shown, listed, store } = chosen;
 
   // group, and arrange
@@ -63,27 +85,51 @@ export function curateView(
  * which no view shows (none for one asked to start from what it is given alone, a recall by id, which is about that). */
 export type Ranked = ReturnType<typeof rankedAndFitted>;
 
-export function rankedAndFitted(
-  db: Store,
-  asked: Asked,
-  inView: InView,
-  o: Readonly<{ count: (text: string) => number; settings?: RankSettings }>,
-) {
+export function rankedAndFitted(db: Store, asked: Asked, inView: InView, o: Making) {
   const settings = o.settings ?? RANK_DEFAULTS;
   const reads = new Reads(db);
   const store = reading(db, o.count);
-
-  // gather
   const previous = lastRecord(db);
-  const found = candidates(reads, asked, inView, settings, {
-    usefulOf: (holding) => (previous === null ? null : usefulIn(reads, previous, holding)),
+  const standing = {
+    usefulOf: (holding: ReadonlyMap<string, readonly string[]>) =>
+      previous === null ? null : usefulIn(reads, previous, holding),
     dreamersChanges: true,
-  });
+  };
+  const crowd = asked.startsAlone || asked.starts.length > 0 ? null : (o.crowd ?? null);
+  const most = crowd === null ? (o.leftOut ?? LEFT_OUT_KEPT) : ALSO_CAME_TO_MIND;
+  const fitted = (found: readonly Scored[]) => fittedFrom(found, settings.size, most, store);
 
-  // fit
-  const ids = found.ranked.map((one) => one.id);
-  const fitted = (size: number): readonly Placed[] =>
-    fit(ids, size, {
+  // gather, then order and fit
+  const { found, ...placing } =
+    crowd === null
+      ? walked(candidates(reads, asked, inView, settings, standing), fitted)
+      : fedByCrowd(fromCrowd(reads, asked, inView, settings, standing, crowd), fitted, most);
+  const inRecent = asked.startsAlone ? [] : inView.recent.filter((id) => found.memories.has(id));
+  return { found, ...placing, inRecent, reads, store };
+}
+
+/** What the memories found come to: each placed in the size at its level, in the order of their scores; those kept of
+ * the ones left out; and the room a view keeps to list those in. */
+type Fitted = Readonly<{
+  ranked: readonly Scored[];
+  placed: readonly Shown[];
+  leftOut: readonly string[];
+  room: number;
+  /** how many the fit left out that have a line to list them by */
+  linedOut: number;
+}>;
+
+/**
+ * The one way from the memories found to what is shown, whoever found them: ordered by their scores, the best first
+ * (of two that score the same, the one found first), and fitted to the size less the room for those listed. Those
+ * kept of the ones the fit left out are the first `most` with a line to list them by. Nothing here knows who found
+ * them, so the same memories found give the same view.
+ */
+function fittedFrom(found: readonly Scored[], size: number, most: number, store: Reading): Fitted {
+  const ranked = rankOrder(found);
+  const ids = ranked.map((one) => one.id);
+  const fitted = (room: number): readonly Placed[] =>
+    fit(ids, room, {
       sent: (tried) => {
         const at = shownOf(tried);
         return store.sizeOf(
@@ -99,20 +145,57 @@ export function rankedAndFitted(
       hasGist: store.hasGist,
       oneWhole: true,
     });
-  const room = store.sizeOf(listedOf(fitted(settings.size), store).map((id) => store.at(id, "line")));
-  const ranked = fitted(Math.max(0, settings.size - room));
-  const placed = shownOf(ranked);
-  const inRecent = asked.startsAlone ? [] : inView.recent.filter((id) => found.memories.has(id));
-  return { found, placed, leftOut: listedOf(ranked, store), room, inRecent, reads, store };
+  const linedOut = (placed: readonly Placed[]): string[] =>
+    placed.flatMap((one) => (one.level === null && store.hasLine(one.id) ? [one.id] : []));
+  const listedOf = (placed: readonly Placed[]): string[] => linedOut(placed).slice(0, most);
+  const room = store.sizeOf(listedOf(fitted(size)).map((id) => store.at(id, "line")));
+  const placed = fitted(Math.max(0, size - room));
+  return {
+    ranked,
+    placed: shownOf(placed),
+    leftOut: listedOf(placed),
+    room,
+    linedOut: linedOut(placed).length,
+  };
+}
+
+/** A look found by its roots and the walk from them: all it found, fitted. */
+function walked(found: Candidates, fitted: (found: readonly Scored[]) => Fitted) {
+  const { placed, leftOut, room } = fitted(found.ranked);
+  return { found, placed, leftOut, room };
+}
+
+/**
+ * A curation the crowd feeds: a view's, or the one a look or a recall by words is drawn from. Its memories are taken
+ * from where the crowd stands, the most stood on first, one at a time, and what is taken so far is ordered and
+ * fitted as any curation's is, to a view's size. While all of them fit whole the fit shows them so; as more are taken
+ * it shows the lowest by a summary, then a gist, and leaves the last out. The taking stops at the first number at
+ * which the fit leaves out `most` that have a line to list them by: a view's list of those that also came to mind is
+ * then full, and in a view they are the ones listed. So it is of where the crowd is, spread over the fit's levels,
+ * and not of everything the crowd touches. Where the crowd stands on too few to fill the list, all are taken. A look
+ * then brings as much of it as its own room holds (`looks.ts`).
+ */
+function fedByCrowd(
+  { order, memories, lastView }: FromCrowd,
+  fitted: (found: readonly Scored[]) => Fitted,
+  most: number,
+) {
+  const taking = (n: number): Fitted => fitted(order.slice(0, n));
+  // (a fit always shows one at least, so with `most` taken or fewer it cannot have left `most` out: the taking begins
+  // one past that, which is where taking them one at a time from the first would have come to)
+  let taken = Math.min(most + 1, order.length);
+  let now = taking(taken);
+  while (taken < order.length && now.linedOut < most) {
+    taken += 1;
+    now = taking(taken);
+  }
+  const { ranked, placed, leftOut, room } = now;
+  const crowd = new Map(order.map((one, at) => [one.id, at + 1] as const));
+  return { found: { ranked, memories, ways: new Map(), lastView, crowd } satisfies Candidates, placed, leftOut, room };
 }
 
 /** What a view shows: the memories placed, the experiences beside those placed whole, and those listed. */
-export function choose(
-  db: Store,
-  asked: Asked,
-  inView: InView,
-  o: Readonly<{ count: (text: string) => number; settings?: RankSettings }>,
-) {
+export function choose(db: Store, asked: Asked, inView: InView, o: Making) {
   const ranked = rankedAndFitted(db, asked, inView, o);
   const { found, placed, inRecent, reads, store } = ranked;
 
@@ -246,14 +329,6 @@ function drawn(chunks: MemoryChunk[], drawnAs: Config): string {
 export const shownOf = (placed: readonly Placed[]): Shown[] =>
   placed.flatMap(({ id, level }) => (level === null ? [] : [{ id, level }]));
 
-/** The memories left out that also came to mind, best first: those with a line to list them by. */
-function listedOf(ranked: readonly Placed[], store: Reading): string[] {
-  return ranked
-    .filter((one) => one.level === null && store.hasLine(one.id))
-    .slice(0, ALSO_CAME_TO_MIND)
-    .map((one) => one.id);
-}
-
 /** As many of those listed, from the first, as the room holds. */
 function within(listed: readonly string[], room: number, store: Reading): string[] {
   let kept = [...listed];
@@ -381,7 +456,7 @@ export function grouped(db: Store, shown: readonly Shown[], store: Reading): Mem
 /** How each memory shown or listed came (`beside`: those that are whole for being beside one that is), and its score and
  * place among those ranked (the recent history's has a score alone: it is not ranked). */
 export function cameOf(
-  { found: { ranked, memories, ways, lastView }, inRecent }: Ranked,
+  { found: { ranked, memories, ways, lastView, crowd }, inRecent }: Ranked,
   shown: readonly Readonly<{ id: string; level: MemoryCame["level"] }>[],
   beside: readonly string[],
 ): MemoryCame[] {
@@ -391,15 +466,18 @@ export function cameOf(
   return shown.map(({ id: memory, level }): MemoryCame => {
     const way = isBeside.has(memory) ? undefined : ways.get(memory);
     const place = rankOf.get(memory);
+    const inCrowd = isBeside.has(memory) || recent.has(memory) ? undefined : crowd?.get(memory);
     const how: MemoryCame["how"] = isBeside.has(memory)
       ? "beside a placed memory"
       : recent.has(memory)
         ? "recent history"
-        : way === undefined
-          ? "held from the last view"
-          : way.steps === 0
-            ? "root"
-            : "walked";
+        : inCrowd !== undefined
+          ? "from the crowd"
+          : way === undefined
+            ? "held from the last view"
+            : way.steps === 0
+              ? "root"
+              : "walked";
     return {
       memory,
       id: null,
@@ -410,6 +488,7 @@ export function cameOf(
       lastView: lastView.has(memory),
       score: place?.score ?? (recent.has(memory) ? (memories.get(memory)?.score ?? null) : null),
       rank: place?.rank ?? null,
+      ...(inCrowd === undefined ? {} : { crowd: inCrowd }),
       ...(way === undefined ? {} : { from: { looks: [], start: way.root, via: way.via } }),
     };
   });

@@ -491,8 +491,14 @@ export type RoomHandles = Readonly<{
   waitForDreamer(after: Thinking, stop: AbortSignal): Promise<void>;
   /** the recent history as it is now that what left is learned (`after`: the thinking with it gone) */
   recentHistory(after: Thinking): Stretch;
-  /** the curator: the memory chosen for what the thinker said it is doing */
+  /** the curator: told of the thinker's work at a cut, before any of it leaves (`before`: the thinking with nothing
+   * gone; `after`: as the cut leaves it) */
+  followWork(before: Thinking, after: Thinking, stop: AbortSignal): Promise<void>;
+  /** the curator: the memory chosen at a cut for what the thinker said it is doing, once it was told of the work */
   chooseMemory(after: Thinking, doing: string, stop: AbortSignal): Promise<readonly MemoryChunk[]>;
+  /** the curator: the same for a view added with no cut. It takes in the work up to here itself, as any look between
+   * cuts does */
+  chooseMemoryBetweenCuts(at: Thinking, doing: string, stop: AbortSignal): Promise<readonly MemoryChunk[]>;
   /** the chat whose messages are to the thinker: it does not rest while it has one there unopened */
   chatWithIt: Notification["in"];
   /** tells the speaker the thinker has come to rest, with nothing waiting for it */
@@ -574,6 +580,7 @@ export function settleWith(
     }
     const recent = handles.recentHistory(after);
     const cleared = idsFreed({ ...after.context, recent });
+    await handles.followWork(from, { ...after, context: cleared }, stop);
     const memories = doing === null ? null : await handles.chooseMemory({ ...after, context: cleared }, doing, stop);
     const view: Block[] =
       memories === null
@@ -694,7 +701,7 @@ export function settleWith(
             (said) => ({ said }),
           );
           const memories = await log.during("adding a view", { doing: asked }, () =>
-            handles.chooseMemory(from, asked, stop),
+            handles.chooseMemoryBetweenCuts(from, asked, stop),
           );
           const view: Block = { kind: "view", at: handles.now(), memories: [...memories], unasked: false, atCut: true };
           const { context } = thinking;

@@ -1045,11 +1045,79 @@
         >
       </li>
       <li class="">
+        <b>Crowd</b
+        ><span
+          >A crowd of walkers stands on the store's memories and entries and
+          moves along the links between them. Whenever memories are about to
+          be chosen it is caught up on the thinker's work since it was last
+          fed, a step for every 64 tokens: each place gets food by how alike
+          its stored state is to the thinker's state at that step (as
+          interpreted by the local model), and walkers move towards food, breed
+          on it and die without it. A place's food fades slowly once the
+          thinker's state has moved on, and where the crowd has stood leaves a
+          mark that fades slowly too. Memories of work still in the thinker's
+          context, and their entries, hold no walkers. At each cut the food is
+          worked out again over all the work since the last cut, so what has
+          just left the context has the food of all of it. The crowd is saved
+          with the chat, so it carries on from where it stood.</span
+        >
+      </li>
+      <li class="">
+        <b>Words</b
+        ><span
+          >The answer is embedded and fed to the crowd too, as a gentler layer
+          of its own that rises over about 30 steps and fades to nothing. The
+          crowd then takes 30 steps with no new work, to settle.</span
+        >
+      </li>
+      <li class="">
+        <b>Take</b
+        ><span
+          >Memories are taken from where the crowd stands, most stood on first,
+          until the fit below has left twenty out. What is still in the
+          thinker's context is never taken.</span
+        >
+      </li>
+      <li class="">
+        <b>Rank and fit</b
+        ><span
+          >The memories taken are ranked by their own scores (the thinker's
+          state and the embedded answer, with small modifiers, e.g. it was just
+          used, or was in the last view), forming a view within budget
+          (lowering detail for lower ranked memories; those left out are listed
+          by a line each). An experience shown whole brings the one before and
+          after it</span
+        >
+      </li>
+      <li class="lead">
+        <b>View</b
+        ><span
+          >Appended within a system message to the thinker's context. Doesn't
+          break cache</span
+        >
+      </li>
+    </ol>
+    <p class="cap">
+      A <code>recall</code> by text, a <code>cue</code> and the smaller looks in
+      between go the same way, with the text given (if any) in place of the
+      answer and each within its own smaller budget. If the crowd can't be
+      caught up, the view or look fails, and the chat can be carried on from
+      there.
+    </p>
+    <p class="cap">
+      A <code>recall</code> of a memory by its id walks out from that memory
+      instead, and any text given with it is fed to the crowd as well. The
+      dreamer's areas, and a chat run with no state reader, find their memories
+      by roots and walks too.
+    </p>
+    <ol class="flow" aria-label="Roots and walks, in order">
+      <li class="">
         <b>Roots</b
         ><span
-          >Its answer is embedded, and used alongside its current state (as
-          interpreted by the local model) to score every memory and entry in the
-          store. The closest 15 are the roots.</span
+          >A recall by id starts from the memory named, and a dreamer's area
+          from the regions it was given. Otherwise the text given (if any) is
+          embedded and used to score every memory and entry in the store, and
+          the closest 15 are the roots.</span
         >
       </li>
       <li class="">
@@ -1065,16 +1133,7 @@
         <b>Rank and fit</b
         ><span
           >Everything the threads found is ranked, along with the last view's
-          memories, forming a view within budget (lowering detail for lower
-          ranked memories, some are cut out for the budget to fit). An
-          experience shown whole brings the one before and after it</span
-        >
-      </li>
-      <li class="lead">
-        <b>View</b
-        ><span
-          >Appended within a system message to the thinker's context. Doesn't
-          break cache</span
+          memories, and fitted within the look's budget</span
         >
       </li>
     </ol>

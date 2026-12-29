@@ -1,6 +1,8 @@
 /**
- * The memories a look chooses among: every memory and entry in the store scored once, the look's roots, the walk from
- * them, and what is then ranked, which is what the walk found and what the last view showed.
+ * The memories a curation chooses among: every memory and entry in the store scored once, and those of them that are
+ * found. A view, a look or a recall by words that the crowd feeds is handed them from where the crowd stands
+ * (`crowd.ts`), a few at a time. A recall by id, and any of them where there is no crowd, finds them by its roots and
+ * the walk from them, with what the last view showed.
  */
 
 import { goneFromStore } from "../store/rules.ts";
@@ -58,6 +60,9 @@ export type Candidates = Readonly<{
   ways: ReadonlyMap<string, Way>;
   /** the memories the last view showed, as each now stands */
   lastView: ReadonlySet<string>;
+  /** where the crowd fed the look: each memory it gave, with its place among those the crowd stands on that a view
+   * may show (1: the most stood on) */
+  crowd?: ReadonlyMap<string, number>;
 }>;
 
 /** The score of each of these memories that there is anything in, and of each entry in them. */
@@ -94,13 +99,14 @@ export function scoresOf(
   };
 }
 
-export function candidates(
+/** Every memory there is anything in and every entry of one, scored as things stand for this look. */
+function scored(
   reads: Reads,
   asked: Asked,
   inView: InView,
   settings: RankSettings,
   standing: Pick<Standing, "usefulOf" | "dreamersChanges">,
-): Candidates {
+) {
   const { db } = reads;
   const recentWork = new Set([...inView.recent, ...inView.ownRegions]);
   const lastView = new Set(inView.lastView.flatMap((id) => standingNow(db, id) ?? []));
@@ -109,11 +115,23 @@ export function candidates(
     recentWork,
     lastView: new Set([...lastView, ...inView.lastViewEntries]),
   });
+  /** whether a look may show a memory: there is something in it, and it is not the thinker's most recent work */
+  const mayFind = (id: string): boolean => memories.has(id) && !recentWork.has(id);
+  return { memories, entries, recentWork, lastView, mayFind };
+}
+
+export function candidates(
+  reads: Reads,
+  asked: Asked,
+  inView: InView,
+  settings: RankSettings,
+  standing: Pick<Standing, "usefulOf" | "dreamersChanges">,
+): Candidates {
+  const { memories, entries, recentWork, lastView, mayFind } = scored(reads, asked, inView, settings, standing);
 
   const given = new Set(asked.starts.map((one) => one.id));
   const listed = asked.startsAlone ? [] : rootsAmong([...memories.values(), ...entries.values()], recentWork);
   const roots = [...asked.starts, ...listed.filter((one) => !given.has(one.id))];
-  const mayFind = (id: string): boolean => memories.has(id) && !recentWork.has(id);
   const found = walk(
     reads,
     roots,
@@ -132,6 +150,44 @@ export function candidates(
     }),
   );
   return { ranked, memories, ways: found, lastView };
+}
+
+/** What a curation the crowd feeds chooses among, a view's or a look's: every memory scored as for any other, and
+ * the crowd's memories that a view may show, in the crowd's order, each with its score. Nothing is added to one for how it was found: there are no
+ * roots to be near, and the last view's memories are among them only where the crowd still stands on them. */
+export type FromCrowd = Readonly<{
+  order: readonly Scored[];
+  memories: ReadonlyMap<string, Scored>;
+  lastView: ReadonlySet<string>;
+}>;
+
+/** `crowd`: the crowd's places, the most stood on first. A place the dreamer has since merged into another memory
+ * stands for that memory, where the crowd does not stand higher on it already. */
+export function fromCrowd(
+  reads: Reads,
+  asked: Asked,
+  inView: InView,
+  settings: RankSettings,
+  standing: Pick<Standing, "usefulOf" | "dreamersChanges">,
+  crowd: readonly string[],
+): FromCrowd {
+  const { memories, lastView, mayFind } = scored(reads, asked, inView, settings, standing);
+  const mergedInto = new Map(
+    rows<{ id: string; now: string }>(reads.db, "SELECT id, now FROM gone WHERE now IS NOT NULL").map(
+      (row) => [row.id, row.now] as const,
+    ),
+  );
+  const taken = new Set<string>();
+  const order = crowd.flatMap((place) => {
+    const id = mergedInto.get(place) ?? place;
+    const one = mayFind(id) && !taken.has(id) ? memories.get(id) : undefined;
+    if (one === undefined) {
+      return [];
+    }
+    taken.add(id);
+    return [one];
+  });
+  return { order, memories, lastView };
 }
 
 /** The memory the store holds for an id now: itself, the one the dreamer merged it into, or none (deleted, or never

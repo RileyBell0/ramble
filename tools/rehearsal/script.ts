@@ -685,8 +685,7 @@ function linkCalls(view: string): Call[] {
 
 /**
  * Reinforce's links: the first learning with a memory memory showed the work (the last of those that also came to
- * mind, else the last in `<memories>`: one the work had least to do with, so the grouping is a way to it that the
- * other links are not), making a grouping holding an entry and joining a memory; the second learning with the last
+ * mind, else the last in `<memories>`), making a grouping holding an entry and joining a memory; the second learning with the last
  * entry but one in `<memories>` (one Link links to no learning), making a grouping of entries; with neither shown, the
  * two learnings together.
  */

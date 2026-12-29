@@ -2,8 +2,9 @@
  * The thinker: a model with its tools.
  *
  *   while not stopped:
- *     the model made calls that have no results yet  -> run them, and put in their results and what they brought
- *     otherwise                                      -> settle, then ask the model and put its reply in
+ *     the model made calls that have no results yet  -> run them, and put in their results
+ *     their results are the last thing there         -> look for the reply's cues, and put in what that brings
+ *     then                                           -> settle, then ask the model and put its reply in
  *
  * That is all of it. `settle` is its one door to the rest of the harness, gone through only when no call is waiting
  * for its result. Behind it the harness may wait as long as it must (a checkpoint, learning catching up, a message to
@@ -23,13 +24,12 @@ const log = logFor("thinker");
 type Call = Extract<Block, { kind: "call" }>;
 type Result = Extract<Block, { kind: "result" }>;
 
-/** What running a call came to: its result; the sources in the context it dismissed and the messages it opened, by
- * number; and what else it brought, to stand after the reply's last result (the memory its cue fetched). */
+/** What running a call came to: its result; and the sources in the context it dismissed and the messages it opened,
+ * by number. */
 export type Ran = Readonly<{
   result: Result;
   dismissed: readonly number[];
   opened: readonly number[];
-  brought: readonly Block[];
 }>;
 
 /** What the thinker is given to work with. */
@@ -38,6 +38,9 @@ export type Handles = Readonly<{
   askModel(context: Context, stop: AbortSignal): Promise<Block[]>;
   /** runs one of the model's calls -> what it came to */
   runCall(call: Call, context: Context, stop: AbortSignal): Promise<Ran>;
+  /** looks for the cues of the reply whose calls have all had their results -> what that brings, to stand after the
+   * last of them (the memory the cues fetched; none: the reply had no cue, or there is nothing to show) */
+  lookForCues(context: Context, stop: AbortSignal): Promise<Block[]>;
   /** the harness's moment, when no call is waiting for its result: resolves once the thinker should ask its model,
    * with the context it should ask it with */
   settle(context: Context, stop: AbortSignal): Promise<Context>;
@@ -46,36 +49,44 @@ export type Handles = Readonly<{
   stop: AbortSignal;
 }>;
 
-export async function thinker(from: Context, { askModel, runCall, settle, onStep, stop }: Handles): Promise<Context> {
+export async function thinker(
+  from: Context,
+  { askModel, runCall, lookForCues, settle, onStep, stop }: Handles,
+): Promise<Context> {
   let context = from;
   while (!stop.aborted) {
     const calls = callsToRun(context);
     if (calls.length > 0) {
-      // Each result goes in as it comes; what else the calls brought goes in after the last of them, since nothing
-      // may stand between a reply's calls and their results.
-      const brought: Block[] = [];
+      // Each result goes in as it comes, and is held before anything more is done: a call is run once.
       for (const call of calls) {
         const before = context;
         const ran = await log.during(
           "running a call",
           { tool: call.name, arguments: call.args, call: call.id },
           () => runCall(call, before, stop),
-          ({ result, dismissed, opened, brought }) => ({
+          ({ result, dismissed, opened }) => ({
             result: { text: result.text, is: result.is, ...(result.is === null ? {} : { source: `S${result.id}` }) },
             dismissed,
             opened,
-            brought: brought.map((one) => one.kind),
           }),
         );
-        brought.push(...ran.brought);
         context = withResult(context, ran);
         onStep(context);
       }
+      continue;
+    }
+
+    // What the reply's cues bring goes in after the last of its results, since nothing may stand between a reply's
+    // calls and their results. The look is owed while those results are the last thing in the context, which is
+    // read from the context alone: a run stopped during the look makes it on carrying on, and runs no call again.
+    // (One that brought nothing leaves the results last, so a run stopped after it and before the model's next
+    // reply makes that look once more.)
+    if (context.blocks.at(-1)?.kind === "result") {
+      const brought = await lookForCues(context, stop);
       if (brought.length > 0) {
         context = withBlocks(context, brought);
         onStep(context);
       }
-      continue;
     }
 
     context = await settle(context, stop);

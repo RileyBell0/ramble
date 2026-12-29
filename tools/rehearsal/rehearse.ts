@@ -1731,37 +1731,7 @@ function thinkerTextsAfter(t: number): string[] {
     .map((one) => textsOf(one.sent).join("\n"));
 }
 
-/** The memories the views' walks brought through a grouping (a memory that is not visible): the run's record keeps the
- * links followed to each (the curator's `MemoryCame`, `from.via`), and one of them has a grouping at an end. */
-function walkedThroughGroupings(): { block: unknown; memory: string; steps: unknown }[] {
-  const db = new Database(join(RUN, "memory", "store.sqlite"), { readonly: true });
-  try {
-    const toGrouping = new Set(
-      db
-        .query<{ id: string }, []>(
-          `SELECT id FROM ${LINKS} WHERE EXISTS
-            (SELECT 1 FROM memories WHERE memories.id IN (from_id, to_id) AND memories.visible = 0)`,
-        )
-        .all()
-        .map((one) => one.id),
-    );
-    return ran()
-      .views()
-      .flatMap((view) =>
-        (Array.isArray(view.came) ? view.came : []).flatMap((one) => {
-          const via = at(at(one, "from"), "via");
-          const through = Array.isArray(via) && via.some((link) => toGrouping.has(String(link)));
-          return at(one, "how") === "walked" && through
-            ? [{ block: view.block, memory: String(at(one, "memory")), steps: at(one, "steps") }]
-            : [];
-        }),
-      );
-  } finally {
-    db.close();
-  }
-}
-
-/** 14. After the dreamer's merges: more regions learned and views drawn, and a walk through a grouping. */
+/** 14. After the dreamer's merges: more regions learned and views drawn. */
 async function afterActs(): Promise<void> {
   // (from the merges' last act: what followed the deletion is case 10b's)
   const t = mergesDoneAt ?? Number.POSITIVE_INFINITY;
@@ -1773,19 +1743,17 @@ async function afterActs(): Promise<void> {
     .split("\n")
     .filter((line) => /\berror\b|exception|failed/i.test(line));
   const recentAfter = thinkerTextsAfter(t).filter((text) => text.includes("<recent_history")).length;
-  const through = walkedThroughGroupings();
   record({
     case: "14 after the dreamer's merges",
     expected:
-      "after the merges' last act (case 10) at least two more regions learned and two more views drawn with the run going on, the thinker sent a recent history; and a memory a view brought by a walk through a grouping (the links its record says were followed to it)",
-    pass: regions.length >= 2 && views.length >= 2 && recentAfter > 0 && through.length > 0,
+      "after the merges' last act (case 10) at least two more regions learned and two more views drawn with the run going on, the thinker sent a recent history",
+    pass: regions.length >= 2 && views.length >= 2 && recentAfter > 0,
     evidence: {
       lastActAt: t,
       regionsAfter: regions.length,
       viewsAfter: views.map((one) => ({ block: one.block, came: Array.isArray(one.came) ? one.came.length : 0 })),
       recentHistoryRequestsAfter: recentAfter,
       errors: errors.slice(0, 12),
-      throughGroupings: { of: through.length, first: through.slice(0, 8) },
     },
   });
 }

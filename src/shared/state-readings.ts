@@ -251,7 +251,7 @@ export async function readAsking(
   const reach = Math.max(reachBack(s.near), reachBack(s.far));
   const part = s.asking === "context" ? "context" : "prose";
   const read = await reader.read(made, stop, {
-    spans: part === "context" ? { context: Math.ceil(reach / 64) + 2 } : { prose: Math.ceil(reach / 64) + 2 },
+    spans: part === "context" ? { context: askingSpans(s) } : { prose: askingSpans(s) },
     ...(s.read.mode === "cold"
       ? { cold: { at: Buffer.byteLength(made.text, "utf8"), tokens: Math.max(s.read.coldTokens, reach) } }
       : {}),
@@ -263,11 +263,37 @@ export async function readAsking(
   return asking(own.spans, `${read.model}@${STATE_LAYERS}`, s);
 }
 
+/** How many spans before a point an asking reading at it reaches back over. */
+export const askingSpans = (s: SmellSettings = SMELLS): number =>
+  Math.ceil(Math.max(reachBack(s.near), reachBack(s.far)) / 64) + 2;
+
 /** The near and far readings at the end of these spans. */
 export function asking(spans: readonly Span[], model: string, s: SmellSettings = SMELLS): StateAsked {
   const line = placed(spans);
   const now = (line.at(-1)?.from ?? 0) + (line.at(-1)?.tokens ?? 0);
   return { model, near: readingAt(line, now, s.near), far: readingAt(line, now, s.far) };
+}
+
+/**
+ * The near asking reading at the end of each of these spans from the one numbered `first` on, in order: each is what
+ * `asking` gives for the spans up to and including that one, so a state along a stretch of work is the state a look
+ * taken at that point would have asked with. A span nothing weighs at gives none.
+ */
+export function nearAlong(
+  spans: readonly Pick<Span, "tokens" | "vector">[],
+  first: number,
+  s: SmellSettings = SMELLS,
+): Float32Array[] {
+  const line = placed(spans.map((span) => ({ start: 0, end: 0, ...span })));
+  const out: Float32Array[] = [];
+  for (let k = Math.max(0, first); k < line.length; k++) {
+    const last = line[k];
+    const near = last === undefined ? null : readingAt(line.slice(0, k + 1), last.from + last.tokens, s.near);
+    if (near !== null) {
+      out.push(near);
+    }
+  }
+  return out;
 }
 
 /**

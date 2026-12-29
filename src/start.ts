@@ -5,7 +5,7 @@
  *
  * A run's own folder:
  * - `config.toml`, the run's config (`config.ts`);
- * - `saved.json`, where each part stands, to carry on from (`saved.ts`);
+ * - `saved.json`, where each part stands, to carry on from, and `crowd.bin`, the curator's crowd (`saved.ts`);
  * - `chat.jsonl` and `messages.jsonl`, the chat and every message (`chat/messages.ts`);
  * - `memory/store.sqlite`, the run's memory (`store/store.ts`);
  * - `log.sqlite` and `calls/`, what each part did and every model call (`log/log.ts`);
@@ -24,7 +24,7 @@ import { createDreamer } from "./dreamer/create-dreamer.ts";
 import { createLearning } from "./learning/create-learning.ts";
 import { type Ended, endedOn } from "./lib/ended.ts";
 import { type Models, modelsFor } from "./models.ts";
-import { openSaves, type Saved } from "./saved.ts";
+import { crowdSavedIn, openSaves, type Saved } from "./saved.ts";
 import { answersKept } from "./shared/answers-kept.ts";
 import type { Asking } from "./shared/look.ts";
 import { createSpeaker } from "./speaker/create-speaker.ts";
@@ -49,7 +49,10 @@ export async function start(run: string, config: Config, saved: Saved, pause: Ab
   const models = withAnswersKept(modelsFor(config), answers.kept);
 
   // 2. create the parts, each from its own bit of the save
-  const curator = createCurator({ config, store, models, messages });
+  const curator = createCurator(
+    { config, store, models, messages },
+    { crowd: crowdSavedIn(run), thinking: saved.thinker.thinking },
+  );
   const learning = createLearning({ run, config, store, models, messages }, saved.learning);
   const dreamer = createDreamer({ run, store, models });
   const background = createBackground(
@@ -70,13 +73,16 @@ export async function start(run: string, config: Config, saved: Saved, pause: Ab
       : createSpeaker({ models, messages, changed, container: containers.speaker }, saved.speaker);
 
   // 3. run the loops until one ends or the run is paused, saving as they go
-  saves.begin(() => ({
-    messages: messages.state(),
-    thinker: thinker.state(),
-    speaker: speaker?.state() ?? saved.speaker,
-    learning: learning.state(),
-    background: background.state(),
-  }));
+  saves.begin(
+    () => ({
+      messages: messages.state(),
+      thinker: thinker.state(),
+      speaker: speaker?.state() ?? saved.speaker,
+      learning: learning.state(),
+      background: background.state(),
+    }),
+    curator.state,
+  );
   const ended = await runUntilStopped(
     { thinker, ...(speaker === null ? {} : { speaker }), work: background, chat: messages.watcher },
     pause,

@@ -1,7 +1,9 @@
 /**
  * A `recall` answered, as data. By words (`what`): what a view asked with the words would bring, the words weighing
- * most. By the id of anything in view (`id`): a small curation of its own, whose one root is the thing recalled. What was
- * asked for is always in it, whole whatever its size, and what the walk found is ranked into the room that is left:
+ * most; its memories are taken from the crowd as a view's are, once the crowd has been given the words. By the id of
+ * anything in view (`id`): a small curation of its own, whose one root is the thing recalled; nothing is taken from
+ * the crowd for it, and its words, where it has any, are put into the crowd by the curator once it is answered. What
+ * was asked for is always in it, whole whatever its size, and what the walk found is ranked into the room that is left:
  *
  *   a memory    itself
  *   an entry    the best placed of the memories that hold it (none: it was forgotten in each, and what was found stands alone)
@@ -27,7 +29,9 @@ import type { Thing } from "./reads.ts";
 import type { Asked } from "./roots.ts";
 import { rankedAndFitted } from "./view.ts";
 
-type Counting = Readonly<{ count: (text: string) => number }>;
+/** How a recall's memories are sized, and for one by words where the crowd feeds it, the crowd's places, the most
+ * stood on first (null or left out: there is no crowd, and it is found by its roots and the walk from them). */
+type Counting = Readonly<{ count: (text: string) => number; crowd?: readonly string[] | null }>;
 
 /** A recall's answer: any words of its own, and the memories it brings back (null: none). */
 export type Recalled = Readonly<{ text: string; memories: MemoryChunk[] | null }>;

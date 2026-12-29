@@ -18,7 +18,7 @@ import { askWhatItIsDoingWith, letItCleanUpWith } from "./asks.ts";
 import { askCutterWith, askWhatMayLeaveWith } from "./dividing.ts";
 import { instructionsFor } from "./instructions.ts";
 import { endOf, freshRoom, freshThinking, type Room, settleWith, type Thinking } from "./room.ts";
-import { runCallWith } from "./run-call.ts";
+import { cuesLookWith, runCallWith } from "./run-call.ts";
 import { thinker } from "./thinker.ts";
 
 const log = logFor("thinker");
@@ -85,10 +85,12 @@ export function createThinker(
 
     // memory
     recentHistory: curator.recentHistory,
+    followWork: curator.follow,
     chooseMemory: async (after, said, stop) => {
       const view = await curator.view(after, said, stop);
       return view.memories;
     },
+    chooseMemoryBetweenCuts: async (at, said, stop) => (await curator.viewAdded(at, said, stop)).memories,
     makeSmallLook: async (at, stop) => (await curator.smallLook(at, stop)).memories ?? [],
 
     chatWithIt: inbox.in,
@@ -106,7 +108,7 @@ export function createThinker(
     },
   });
 
-  const runCall = runCallWith({
+  const toolHandles: Parameters<typeof runCallWith>[0] = {
     tools: () => instructions().tools,
     examples: () => models.thinker.examples(instructions().tools),
     inContainer: container.run,
@@ -122,7 +124,9 @@ export function createThinker(
     other: inbox,
     drawnAs: DRAWN_AS,
     now,
-  });
+  };
+  const runCall = runCallWith(toolHandles);
+  const lookForCues = cuesLookWith(toolHandles);
 
   return {
     async run(stop: AbortSignal): Promise<Ended> {
@@ -142,7 +146,7 @@ export function createThinker(
             },
             (reply) => ({ reply }),
           );
-        await thinker(from.thinking.context, { askModel, runCall, settle, onStep: saw, stop });
+        await thinker(from.thinking.context, { askModel, runCall, lookForCues, settle, onStep: saw, stop });
         return { why: "stopped" };
       } catch (error) {
         return stop.aborted ? { why: "stopped" } : endedOn(error);

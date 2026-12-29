@@ -82,7 +82,12 @@ met.
   filed, and each is written whole and in order.
 - `curator/`: the thinker's memory view, a recall and the recent history, as plain functions over the store, the
   embedder and the state reader; no language model chooses (`curator.ts` wires the pieces; `roots.ts`, `walks.ts`,
-  `rank.ts`, `fit.ts` and `groups.ts` are the stages).
+  `rank.ts`, `fit.ts` and `groups.ts` are the stages). A view, a recall by words and the looks between views
+  (`looks.ts`) take their memories from the crowd; a recall by id, a dreamer's area and a run with no state reader go by
+  roots and walks. `crowd.ts` is the crowd and one step of it, `crowd-feed.ts` catches it up on the thinker's work
+  before each of those, and at a cut works the smell out again over the whole stretch, on a thread of its own
+  (`crowd-thread.ts`, `crowd-feeder.ts`) with the scoring shared across more (`crowd-scoring.ts`, `crowd-scorer.ts`,
+  `likeness.ts`), and `crowd-saved.ts` is the crowd as a run saves it.
 - `dreamer/`: a look over what learning touched, tending memories in areas, rooted in the regions' own memories and
   looked at together (`dream.ts`; the curator makes each area, `curator/area.ts`, on a thread of its own,
   `area-worker.ts`; `tools/` a file for each tool; `handles.ts` what each M1, E1 and N1 names; `pending.ts` an area's
@@ -116,7 +121,7 @@ Files at the root:
 - `run.ts`: the entry point; reads the config, checks the environment, starts, and writes how it ended (`ended.json`).
 - `start.ts`: opens what the parts share, creates the parts, runs their loops, and saves where each got to.
 - `models.ts`: every model a run asks, made from its config.
-- `saved.ts`: what a run saves to carry on.
+- `saved.ts`: what a run saves to carry on (`saved.json`, and the crowd beside it in `crowd.bin`).
 - `config.ts`: reads and checks `config.toml`.
 
 ## Where the order of steps is written
@@ -124,6 +129,8 @@ Files at the root:
 - Making room, and a cut: `thinker/room.ts` (`settleWith`, `cut`).
 - Learning one region: `learning/learn-region.ts`.
 - One curation: `curator/view.ts` (`choose`).
+- The crowd fed at a cut, and caught up and settled before a view or a look: `curator/curator.ts` (`follow`, `view`,
+  `lookedFrom`).
 - The background work, and when each piece of it is due: `work/work.ts`.
 - A dreamer's look: `dreamer/dream.ts`.
 

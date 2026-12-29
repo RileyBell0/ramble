@@ -25,6 +25,7 @@ const TIMEOUT_S = 900;
 type Answer = Readonly<{
   model: string;
   tokens?: number;
+  left_out?: Readonly<{ tokens: number; bytes: number }>;
   parts: readonly Readonly<{
     name: string;
     tokens: number;
@@ -59,10 +60,11 @@ export type ReadAsk = Readonly<{
 /**
  * A read: the reading model, and of each part its tokens, a hash of its text and its vector a block of layers (null:
  * no span was mostly the part). The hash is of the whole part, even where the text was longer than the reader's
- * window and only its end was read.
+ * window and only its end was read; `leftOut` then says how much of the text's start was not read.
  */
 export type StateRead = Readonly<{
   model: string;
+  leftOut?: Readonly<{ tokens: number; bytes: number }>;
   parts: readonly Readonly<{
     name: string;
     tokens: number;
@@ -175,6 +177,7 @@ function stateReaderAt(url: string, heard?: Heard): StateReader {
     ]);
     const reading: StateRead = {
       model: answer.model,
+      ...(answer.left_out === undefined ? {} : { leftOut: answer.left_out }),
       parts: answer.parts.map((part) => {
         const own = ranges.get(part.name) ?? [];
         const text = partText(made.text, own);

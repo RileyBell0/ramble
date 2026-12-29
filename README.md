@@ -34,8 +34,10 @@ How a long-running test store grew over time. Composed from about 3.6M tokens of
   `recall`. `recall` queries a new memory block biassed towards a provided embedding or around an existing memory. 
 - **Learning** processes the thinker's context, writing down its experience and understanding as the thinker itself had it, and
   files each of these into memories, forming/growing the memory graph over time.
-- **The curator** is code, not a model. It chooses which memories the thinker is shown, by what they mean, by the state the
-  thinker is in, and by walking the links between them.
+- **The curator** is code, not a model. It chooses which memories the thinker is shown. A crowd of walkers moves over the
+  memories and the links between them, fed by the state the thinker is in and by what it says it is looking for, and a view
+  is taken from where the crowd stands. A `recall` by text and the smaller looks in between are taken from the crowd the same way,
+  each within a smaller budget; a `recall` of a memory by its id walks the links out from that memory.
 - **The dreamer** goes back over older memories in the background and tidies them: merges, shortens, links, forgets. This helps to
   propagate changing understanding of the thinker's environment over time, to fix grammatical errors and slips in learning whilst staying
   faithful to the thinker's experience.

@@ -41,7 +41,9 @@ const LOOK_POINTERS = 6;
 /** The share of the room that whole memories may take, in hundredths; the gists after them have the rest. */
 const WHOLE_SHARE = 75;
 
-type Counting = Readonly<{ count: (text: string) => number }>;
+/** How a look's memories are sized, and where the crowd feeds it, the crowd's places, the most stood on first (null or
+ * left out: there is no crowd, and the look is found by its roots and the walk from them). */
+type Counting = Readonly<{ count: (text: string) => number; crowd?: readonly string[] | null }>;
 
 /** A look: the memories it brings (null: nothing to show); and for the run's record how each came, how many it gives
  * itself (`gave`), how many of those it found something in view already gave (`inView`: the sign of whether memory
@@ -59,7 +61,8 @@ export type Look = Readonly<{
 
 /**
  * A small look: one curation asked with the thinker's state alone, to a small room. Where everything it found is in
- * view already, it brings nothing.
+ * view already, it brings nothing. Its memories are taken from the crowd as a view's are, and what it brings of them
+ * is as much as its room holds.
  */
 export function smallLook(db: Store, state: NonNullable<Asked["state"]>, inView: InView, o: Counting): Look {
   const asked: Asked = { starts: [], startsAlone: false, text: null, state };
@@ -71,7 +74,8 @@ export function smallLook(db: Store, state: NonNullable<Asked["state"]>, inView:
 
 /**
  * The look a reply's cues bring: what a recall by their words brings at the least depth, its first memory whole
- * whatever its size. The thinker asked, so it is handed back even where every memory in it is in view already.
+ * whatever its size. The thinker asked, so it is handed back even where every memory in it is in view already. Its
+ * memories are taken from the crowd as a view's are, once the crowd has been given the cues' words.
  */
 export function cuedLook(db: Store, asked: Asked, inView: InView, o: Counting): Look {
   const ranked = rankedAndFitted(db, asked, inView, { ...o, settings: towardsWords(RANK_DEFAULTS) });

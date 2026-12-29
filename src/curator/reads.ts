@@ -39,6 +39,23 @@ export function rowsIn<T>(
   return out;
 }
 
+/** `rowsIn`, each row handed to `each` as it is read and not kept: for rows too big to hold all at once. */
+export function eachRowIn<T>(
+  db: Store,
+  ids: Iterable<string>,
+  sql: (marks: string) => string,
+  each: (row: T) => void,
+  ...after: SQLQueryBindings[]
+): void {
+  const all = [...new Set(ids)];
+  for (let at = 0; at < all.length; at += CHUNK) {
+    const chunk = all.slice(at, at + CHUNK);
+    for (const row of db.query(sql(marks(chunk.length))).iterate(...chunk, ...after)) {
+      each(row as T); // cast: the row as the caller's statement selects it
+    }
+  }
+}
+
 /** A vector as the store keeps it: `dim` little-endian float32s; null for a blob of any other size. */
 export function decode(blob: Uint8Array, dim: number): Float32Array | null {
   return blob.length === dim * 4 ? new Float32Array(blob.slice().buffer) : null;
