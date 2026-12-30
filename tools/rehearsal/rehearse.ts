@@ -1141,7 +1141,7 @@ function asTheThinkerSaw(): void {
   });
 }
 
-// -- 10 to 15. the store's wider parts: groupings, Link's kinds, the dreamer's acts, and the chat carried on after ---------
+// -- 10 to 15. the store's wider parts: Link's kinds, the dreamer's acts, and the chat carried on after ---------------------
 
 /** A read of the run's store, read only (null: no store yet). */
 function inStore<T>(read: (db: Database) => T): T | null {
@@ -1485,36 +1485,6 @@ async function lookAfterWait(): Promise<void> {
       "with learning and the dreamer slow, a look open across a record and a cut; a write of the look's that reached the gate while the thinker waited at a cut written only once the cut's view was made; no write of a look's made between a cut's wait beginning and its view made; SIGTERM: exit 0",
     pass: found.across.length > 0 && found.held.length > 0 && found.inside.length === 0 && stopped.code === 0,
     evidence: { sent: sent.sent, ...found, stopped },
-  });
-}
-
-/** 11. Reinforce's groupings in the store: one with entries and one with a memory in it, each learned in its region. */
-function groupings(): void {
-  const all = rowsOf<{ id: string; entries: number; memories: number; inRegion: number; ownRegion: number }>(
-    `SELECT g.id,
-        (SELECT count(*) FROM ${LINKS} l WHERE l.from_id = g.id AND l.residence = 1 AND l.forgetting IS NULL) AS entries,
-        (SELECT count(*) FROM ${LINKS} l WHERE l.kind = 'grouped' AND (l.from_id = g.id OR l.to_id = g.id)
-          AND l.forgetting IS NULL) AS memories,
-        (SELECT count(*) FROM ${LINKS} l JOIN memories r ON r.id = l.to_id AND r.experience = 1
-          WHERE l.kind = 'learned in' AND l.from_id = g.id AND l.forgetting IS NULL) AS inRegion,
-        (SELECT count(*) FROM ${LINKS} l JOIN ${LINKS} h ON h.from_id = g.id AND h.residence = 1
-          JOIN ${LINKS} e ON e.kind = 'learned in' AND e.from_id = h.to_id AND e.to_id = l.to_id
-          WHERE l.kind = 'learned in' AND l.from_id = g.id AND l.forgetting IS NULL) AS ownRegion
-      FROM memories g WHERE g.visible = 0 AND json_extract(g.attributes, '$.kind') = 'grouping'`,
-  );
-  const withEntries = all.filter((g) => g.entries > 0 && g.inRegion > 0 && g.ownRegion > 0);
-  const withMemory = all.filter((g) => g.memories > 0 && g.inRegion > 0 && g.ownRegion > 0);
-  record({
-    case: "11 groupings",
-    expected:
-      "the store holds at least one grouping (a memory not visible, kind grouping) with entries and one with a memory in it, each `learned in` the region that learned its entries",
-    pass: withEntries.length > 0 && withMemory.length > 0,
-    evidence: {
-      groupings: all.length,
-      withEntriesInTheirRegion: withEntries.length,
-      withAMemoryInTheirRegion: withMemory.length,
-      notInARegion: all.filter((g) => g.inRegion === 0).length,
-    },
   });
 }
 
@@ -2312,7 +2282,6 @@ try {
     await dreamerActs();
     await dreamerFollowUps();
     asTheThinkerSaw();
-    groupings();
     linksKinds();
     dreamerRows();
     await afterActs();

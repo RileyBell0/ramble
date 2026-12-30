@@ -3,7 +3,7 @@
  * it, drawn by the one drawer (`shared/context`, `toXml`) with the region marked off in `<learning_from>`, inside the
  * wrappers each step's prompts already use. Nothing is drawn here.
  *
- *   context   Link's and Reinforce's: the whole context, what followed the region too
+ *   context   Link's: the whole context, what followed the region too
  *   stretch   the filing step's: cut at the end of the region
  *   jotting   the jotting call's: cut at the end of the region, then the opening of the working that came next
  *
@@ -45,7 +45,7 @@ export type RegionView = Readonly<{
   jotting: string;
   /** the filing step's, in `<provided>`: cut at the end of `<learning_from>`, nothing after */
   stretch: string;
-  /** Link's and Reinforce's: the `<model_context>` alone, which they set the filed entries beside */
+  /** Link's: the `<model_context>` alone, which it sets the filed entries beside */
   context: string;
   /** the handle of the region's own memory */
   region: string;

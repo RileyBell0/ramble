@@ -118,11 +118,14 @@ function Regions({ runs }: { runs: LearnRun[] }) {
     <Page about={`${plural(done.length, "region")} learned${mean(runs)}, ${cost(runs)} in all`}>
       {waiting.length > 0 && <Waiting regions={waiting} />}
       <div className="text-soft flex flex-wrap gap-x-4 px-2 text-[12px]">
-        {[...Object.entries(STEPS), ["waiting", "var(--line)"] as const].map(([name, colour]) => (
-          <span key={name} className="inline-flex items-center gap-1.5">
-            <i className="size-2.5 rounded-xs" style={{ background: colour }} /> {name}
-          </span>
-        ))}
+        {[...Object.entries(STEPS), ["waiting", "var(--line)"] as const]
+          // (a step no region shown here took is not in the key)
+          .filter(([name]) => name === "waiting" || runs.some((run) => run.steps.some((one) => one.what === name)))
+          .map(([name, colour]) => (
+            <span key={name} className="inline-flex items-center gap-1.5">
+              <i className="size-2.5 rounded-xs" style={{ background: colour }} /> {name}
+            </span>
+          ))}
       </div>
       <div>
         {runs.map((run) => (
@@ -166,6 +169,8 @@ function Bar({ run, scale }: { run: LearnRun; scale: number }) {
     width: `max(2px, ${Math.min(100, ((to - from) / scale) * 100)}%)`,
   });
   const now = run.ended ?? Date.now() / 1000;
+  // (where a region's linking ran beside its reinforcing, each takes half the bar's height)
+  const beside = run.steps.some((one) => one.what === "reinforcing");
   return (
     <span className="relative block h-3 overflow-hidden">
       <i className="bg-line absolute inset-y-1 rounded-xs" style={place(run.began, now)} />
@@ -175,7 +180,7 @@ function Bar({ run, scale }: { run: LearnRun; scale: number }) {
           <i
             key={one.id}
             title={`${one.what}, ${span((one.ended ?? now) - one.began)}`}
-            className={`absolute rounded-xs ${one.what === "linking" ? "top-0 h-[5px]" : one.what === "reinforcing" ? "bottom-0 h-[5px]" : "inset-y-0"}`}
+            className={`absolute rounded-xs ${beside && one.what === "linking" ? "top-0 h-[5px]" : one.what === "reinforcing" ? "bottom-0 h-[5px]" : "inset-y-0"}`}
             style={{ background: STEPS[one.what], ...place(one.began, one.ended ?? now) }}
           />
         ))}

@@ -7,7 +7,6 @@
  * ended. `sourceKey`: it is a source's, and this is how the source is found again when it is met again. */
 export type NewMemory = Readonly<{
   id: string;
-  visible: boolean;
   experience: Readonly<{
     number: number;
     started: Temporal.Instant;
@@ -15,8 +14,6 @@ export type NewMemory = Readonly<{
   }> | null;
   sourceKey: string | null;
   attributes: Readonly<Record<string, string>>;
-  /** a summary it is made with (a grouping's: why its things go together); null: none yet */
-  summary: string | null;
   createdBy: string;
 }>;
 
@@ -81,14 +78,12 @@ export type Plan = Readonly<{
 }>;
 
 /** What the region's smells are made from (`smells.ts`): the region's own memory; its own entries, each with where in
- * the region's working it came up (a byte of that text; null: not placed); what Reinforce found the work kept and
- * what it linked; the memories of the sources the region met; and
+ * the region's working it came up (a byte of that text; null: not placed); the memories of the sources the region
+ * met; and
  * each line of a source's first look written here, with the words of the source it copied, which stand in the region too. */
 export type Smells = Readonly<{
   region: string;
   learned: readonly Readonly<{ entry: string; at: number | null }>[];
-  kept: readonly End[];
-  linked: readonly End[];
   met: readonly string[];
   looked: readonly Copied[];
 }>;

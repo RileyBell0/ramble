@@ -74,7 +74,7 @@ met.
   summary (`front-summary.ts`).
 - `learning/`: what is done to one region, a file to each step, in the order `learn-region.ts` runs them: the jotting
   call (`jotting.ts`); the filing step (`file.ts`, finding the words it quotes with `placing.ts`), whose entries and
-  offshoots (`filed.ts`) every step after reads; Link (`link.ts`) beside Reinforce (`reinforce.ts`); `resolve.ts`,
+  offshoots (`filed.ts`) every step after reads; Link (`link.ts`); `resolve.ts`,
   which turns what they said into the rows to make (`plan.ts`) and is the one place a handle becomes something in the
   store; the memory summaries (`summarise.ts`, and `read-summary.ts`, the call); and the write (`write-plan.ts`, with
   `smells.ts`, what mattered, `spots.ts`, where the words a first look copied stand, and `readings.ts`, what the state

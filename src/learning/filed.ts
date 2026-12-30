@@ -1,6 +1,6 @@
 /**
  * What the filing step makes of a region's jottings (`file.ts`): the entries to be, each known to the steps after by a
- * handle of its own (R1, R2 ...), and the offshoots begun for them; and how both are shown to Link and Reinforce.
+ * handle of its own (R1, R2 ...), and the offshoots begun for them; and how both are shown to Link.
  *
  * Everything a step names is still a handle here. What a handle stands for in the store is said by `resolve.ts` alone.
  */
@@ -55,8 +55,8 @@ export const handleOf = (written: string): string =>
 /** Whether what an entry rests on is general knowledge. */
 export const isGeneral = (on: string): boolean => handleOf(on) === GENERAL.toUpperCase();
 
-/** What was filed, as Link and Reinforce are shown it beside the view. An offshoot is named by its name: nothing they
- * are shown has its handle. */
+/** What was filed, as Link is shown it beside the view. An offshoot is named by its name: nothing it is shown has its
+ * handle. */
 export function drawFiled({ entries, offshoots }: Filed): string {
   const nameOf = new Map(offshoots.map((one) => [one.handle, one.name]));
   const named = (handle: string): string => nameOf.get(handleOf(handle)) ?? handle;

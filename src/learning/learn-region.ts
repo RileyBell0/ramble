@@ -1,21 +1,20 @@
 /**
  * Learning one region, start to finish. The steps, in the order they run:
  *
- *   jot ──► file ──┬─► link ──────┐
- *                  └─► reinforce ─┤
- *                                 ├─► resolve ──► summarise ──► write
- *   first looks (made earlier) ───┘
+ *   jot ──► file ──► link ───────┐
+ *                                ├─► resolve ──► summarise ──► write
+ *   first looks (made earlier) ──┘
  *
- * The first four ask a model and give back what it said. Resolve turns all of that into the plan: the memories,
+ * The first three ask a model and give back what it said. Resolve turns all of that into the plan: the memories,
  * entries and links to make (`plan.ts`). Summarise gives each memory the plan changes its summary, from the memory as
  * the plan leaves it. Write writes the plan and decides nothing.
  *
  * Regions are learned beside each other. A region reads of the one before it only what that one filed (its entries,
- * the memories it began), so it begins once the one before is filed, while that one's Link, Reinforce and summaries
- * still run. Nothing of a region is written until all of it is, in one transaction, and regions are written in order:
+ * the memories it began), so it begins once the one before is filed, while that one's Link and summaries still
+ * run. Nothing of a region is written until all of it is, in one transaction, and regions are written in order:
  *
- *   region 1   jot ─ file ─┬─ link / reinforce ─ resolve ─ summarise ─ write
- *   region 2               └─ jot ─ file ─┬─ link / reinforce ─────────────── resolve ─ summarise ─ write
+ *   region 1   jot ─ file ─┬─ link ─ resolve ─ summarise ─ write
+ *   region 2               └─ jot ─ file ─┬─ link ─────────────── resolve ─ summarise ─ write
  *   region 3                              └─ jot ─ file ─ ...
  *
  * So what a region is shown of those before it that are not written yet is drawn with each laid over the store as
@@ -24,7 +23,6 @@
  * The dreamer runs beside all this. Where a look of its lands between resolve and write, both are done again.
  */
 
-import { secondsOf } from "../lib/dates.ts";
 import { logFor } from "../log/log.ts";
 import { numbersLog } from "../log/numbers.ts";
 import type { Asking } from "../shared/look.ts";
@@ -36,7 +34,6 @@ import type { Learned, Region } from "./learned.ts";
 import { link } from "./link.ts";
 import type { NewSummary, Plan } from "./plan.ts";
 import type { PieceRead } from "./readings.ts";
-import { reinforce } from "./reinforce.ts";
 import { type NewId, resolve } from "./resolve.ts";
 import { spotsOf } from "./spots.ts";
 import { type Embedder, summarise } from "./summarise.ts";
@@ -58,7 +55,7 @@ type Shown = Pick<Region, "view" | "working" | "recent" | "sources">;
 type UnderWay = {
   /** the region before it; null: none was under way when it began */
   before: UnderWay | null;
-  /** the plan as filed (with nothing of Link's or Reinforce's), once it is filed: what is laid over the store for the
+  /** the plan as filed (with nothing of Link's), once it is filed: what is laid over the store for the
    * regions after it until it is written */
   asFiled: Plan | null;
   written: boolean;
@@ -149,27 +146,18 @@ export function learner(models: Models, store: Store, reads: Reads, embedder: Em
         () => file(models.filing, view, jotted, working, stop),
         (out) => ({ filed: out }),
       );
-      const nothingYet = { linked: [], reinforced: { kept: [], groups: [] } };
-      here.asFiled = over(before, () => resolve({ region, filed: filedAs, ...nothingYet }, store, newId));
+      here.asFiled = over(before, () => resolve({ region, filed: filedAs, linked: [] }, store, newId));
       isFiled.resolve();
       filed();
-      const [linked, reinforced] = await Promise.all([
-        log.during(
-          "linking",
-          {},
-          () => link(models.linking, view, filedAs, stop),
-          (out) => ({ linked: out }),
-        ),
-        log.during(
-          "reinforcing",
-          {},
-          () => reinforce(models.linking, view, filedAs, secondsOf(region.ended ?? region.started), stop),
-          (out) => ({ reinforced: out }),
-        ),
-      ]);
+      const linked = await log.during(
+        "linking",
+        {},
+        () => link(models.linking, view, filedAs, stop),
+        (out) => ({ linked: out }),
+      );
 
       // combine
-      const learned: Learned = { region, filed: filedAs, linked, reinforced };
+      const learned: Learned = { region, filed: filedAs, linked };
 
       // resolve, summarise, write: once the region before is written, so the store is as this one will find it
       await log.during("waiting for the region before to be written", {}, async () => before?.wrote);

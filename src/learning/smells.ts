@@ -1,5 +1,5 @@
 /**
- * What mattered in a region: each thing its work kept, linked, learned, filed into or made is given the smell of the
+ * What mattered in a region: each thing its work learned, filed into or made is given the smell of the
  * region's stretch of thinking (its sniff), so a later look in a like state finds it. The readings that sniff holds are
  * `readings.ts`'s.
  */
@@ -10,12 +10,12 @@ import type { End, Plan } from "./plan.ts";
 
 /** The ways a thing can come to have mattered, in the order a smell names them. `made`: a memory made here, or a source
  * met here, that no region's smell is on yet. */
-const HOWS = ["kept", "linked", "learned", "filed", "made"] as const;
+const HOWS = ["learned", "filed", "made"] as const;
 type How = (typeof HOWS)[number];
 
 /** The plan's rows are in the store already. -> the sniff of the region's stretch, and how many things mattered. */
 export function writeSmells(db: Store, plan: Plan, now: number): { sniff: number; things: number } {
-  const { region, learned, kept, linked, met } = plan.smells;
+  const { region, learned, met } = plan.smells;
   const mattered = new Map<string, { end: End; hows: Set<How> }>();
   const add = (end: End, how: How): void => {
     if ("memory" in end && end.memory === region) {
@@ -27,12 +27,6 @@ export function writeSmells(db: Store, plan: Plan, now: number): { sniff: number
     mattered.set(key, one);
   };
 
-  for (const end of kept) {
-    add(end, "kept");
-  }
-  for (const end of linked) {
-    add(end, "linked");
-  }
   for (const { entry } of learned) {
     add({ entry }, "learned");
   }

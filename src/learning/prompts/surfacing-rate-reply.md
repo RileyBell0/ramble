@@ -1,1 +1,0 @@
-Rated {{item}}.

@@ -4,13 +4,12 @@
  * region's learning is made here. It reads the store and writes nothing.
  *
  * In the order it goes: the memories (the experience's own, a new source's with its first look, an offshoot's); what the
- * work said again; the entries, with where each resides and what it rests on; Link's ties; what Reinforce found
- * helpful, and its groups.
+ * work said again; the entries, with where each resides and what it rests on; Link's ties.
  */
 
 import { fileName, normPath } from "../shared/source-is.ts";
-import { ADDED_TO, CITES, GROUPED, HELPED, HOLDS, LEARNED_IN, NEXT, OPENED } from "../store/links.ts";
-import { EXPERIENCE, FILE, GROUPING, memoryOfSource, metAs } from "../store/rules.ts";
+import { ADDED_TO, CITES, HOLDS, LEARNED_IN, NEXT, OPENED } from "../store/links.ts";
+import { EXPERIENCE, FILE, memoryOfSource, metAs } from "../store/rules.ts";
 import type { Store } from "../store/store.ts";
 import { type Filed, type FiledEntry, handleOf, isGeneral } from "./filed.ts";
 import { firstLookRows } from "./first-look-rows.ts";
@@ -18,17 +17,15 @@ import type { Learned, Region } from "./learned.ts";
 import type { Linked } from "./link.ts";
 import { type SourceMet, sourceMet } from "./met.ts";
 import type { Copied, End, NewEntry, NewLink, NewMemory, Plan } from "./plan.ts";
-import type { Reinforced } from "./reinforce.ts";
 
 /** How near two experiences are, in experiences, for an entry to be kept in only one of them: as far back as the
  * recent history shows, since any two of those are drawn together. */
 const NEAR_EXPERIENCES = 5;
 
-/** Who made a row: plain code; the learner (what the filing step filed); Link; Reinforce. */
+/** Who made a row: plain code; the learner (what the filing step filed); Link. */
 const CODE = "code";
 const LEARNER = "learner";
 const LINK = "link";
-const REINFORCE = "reinforce";
 
 /** Link's words that put the entry into the memory they name as a whole. */
 const FILES_IT: ReadonlySet<string> = new Set(["append", "settles", "continues"]);
@@ -61,7 +58,7 @@ type Here = Readonly<{
  * rows the same.
  */
 export function resolve(
-  { region, filed, linked, reinforced }: Learned,
+  { region, filed, linked }: Learned,
   store: Store,
   newId: NewId = () => crypto.randomUUID(),
 ): Plan {
@@ -74,8 +71,6 @@ export function resolve(
   const here: Here = { region, store, newId, met, named: naming(region, filed, store, newId, met) };
 
   const repeats = repeatsIn(linked, here);
-  const helped = helpedBy(reinforced, here);
-  const groups = groupsIn(reinforced, here);
   const rows: Rows[] = [
     experienceOf(region),
     ...sourcesMet(here),
@@ -83,8 +78,6 @@ export function resolve(
     { links: repeats.links },
     ...filed.entries.map((one) => entryOf(one, repeats.keptOutOf.get(one.handle) ?? new Set(), here)),
     ...linked.map((one) => tieOf(one, here)),
-    { links: helped },
-    ...groups,
     afterTheLast(here),
   ];
   const memories = rows.flatMap((one) => one.memories ?? []);
@@ -100,8 +93,6 @@ export function resolve(
     smells: {
       region: region.id,
       learned: own,
-      kept: helped.map((one) => one.to),
-      linked: groups.flatMap((group) => group.links.filter((one) => one.kind !== LEARNED_IN).map((one) => one.to)),
       met: [...met.values()],
       looked: rows.flatMap((one) => one.looked ?? []),
     },
@@ -153,11 +144,9 @@ function experienceOf({ id, number, started, ended }: Region): Rows {
     memories: [
       {
         id,
-        visible: true,
         experience: { number, started, ended },
         sourceKey: null,
         attributes: { kind: EXPERIENCE },
-        summary: null,
         createdBy: CODE,
       },
     ],
@@ -191,11 +180,9 @@ function offshootsOf({ offshoots }: Filed, here: Here): Rows {
   return {
     memories: offshoots.map((one) => ({
       id: idOf(one.handle),
-      visible: true,
       experience: null,
       sourceKey: null,
       attributes: { kind: one.kind, name: one.name, ...one.attributes },
-      summary: null,
       createdBy: LEARNER,
     })),
     links: offshoots.flatMap((one) =>
@@ -338,63 +325,6 @@ function tieSaid({ as, entryIsGeneral }: Linked): { kind: string; by: "the entry
   }
 }
 
-/** Each thing of memory Reinforce found the work helped by, linked from the experience with why. */
-function helpedBy({ kept }: Reinforced, { region, named }: Here): NewLink[] {
-  const links = new Map<string, NewLink>();
-  for (const { handle, why, rated, ratedWhy } of kept) {
-    const to = named(handle);
-    if (to !== null && !("memory" in to && to.memory === region.id)) {
-      const attributes = { handle, why, rated, rated_why: ratedWhy };
-      getOrAdd(links, JSON.stringify(to), {
-        from: { memory: region.id },
-        kind: HELPED,
-        to,
-        createdBy: REINFORCE,
-        attributes,
-      });
-    }
-  }
-  return [...links.values()];
-}
-
-/** Each group of two or more things Reinforce said go together: a memory never shown, whose summary is why. */
-function groupsIn({ groups }: Reinforced, { region, newId, named }: Here) {
-  return groups.flatMap(({ handles, how }, at) => {
-    const members = new Map<string, { end: End; handle: string }>();
-    for (const handle of handles) {
-      const end = named(handle);
-      if (end !== null) {
-        getOrAdd(members, JSON.stringify(end), { end, handle });
-      }
-    }
-    if (members.size < 2) {
-      return [];
-    }
-    // (by its place, since two may come to the same members: what is not in the store yet is in neither)
-    const id = newId(`grouping ${at}`);
-    const memory: NewMemory = {
-      id,
-      visible: false,
-      experience: null,
-      sourceKey: null,
-      attributes: { kind: GROUPING },
-      summary: how,
-      createdBy: REINFORCE,
-    };
-    const links: NewLink[] = [
-      { from: { memory: id }, kind: LEARNED_IN, to: { memory: region.id }, createdBy: REINFORCE },
-      ...[...members.values()].map(({ end, handle }) => ({
-        from: { memory: id },
-        kind: "entry" in end ? HOLDS : GROUPED,
-        to: end,
-        createdBy: REINFORCE,
-        attributes: { handle },
-      })),
-    ];
-    return [{ memories: [memory], links }];
-  });
-}
-
 /** The experience's place among the experiences: after the one before it. */
 function afterTheLast({ region, store }: Here): Rows {
   const before = experienceBefore(store, region.number);
@@ -514,5 +444,5 @@ function sourceMemory(
     ...(name === undefined || name === title ? {} : { name }),
     ...((about ?? aboutFile) === undefined ? {} : { about: about ?? aboutFile ?? "" }),
   };
-  return { id, visible: true, experience: null, sourceKey, attributes, summary: null, createdBy: CODE };
+  return { id, experience: null, sourceKey, attributes, createdBy: CODE };
 }

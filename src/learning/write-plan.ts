@@ -61,12 +61,11 @@ export function writePlan(
         .query(
           `INSERT INTO memories (
              id, visible, experience, created_at, created_by, attributes, met_as,
-             region_number, started_at, finished_at, summary_holds
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             region_number, started_at, finished_at
+           ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           memory.id,
-          memory.visible ? 1 : 0,
           memory.experience === null ? 0 : 1,
           now,
           memory.createdBy,
@@ -75,7 +74,6 @@ export function writePlan(
           memory.experience?.number ?? null,
           memory.experience === null ? null : secondsOf(memory.experience.started),
           memory.experience?.ended == null ? null : secondsOf(memory.experience.ended),
-          memory.summary ?? "",
         );
     }
 

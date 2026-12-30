@@ -7,7 +7,6 @@ import type { FirstLook } from "../shared/work-steps.ts";
 import type { Filed } from "./filed.ts";
 import type { Linked } from "./link.ts";
 import type { SourceMet } from "./met.ts";
-import type { Reinforced } from "./reinforce.ts";
 import type { RegionView } from "./shown.ts";
 
 /** A region to learn. */
@@ -36,5 +35,4 @@ export type Learned = Readonly<{
   region: Region;
   filed: Filed;
   linked: readonly Linked[];
-  reinforced: Reinforced;
 }>;

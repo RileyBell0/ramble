@@ -58,9 +58,6 @@ export const PARTS = [
   "filing",
   "check",
   "link",
-  "surfacing",
-  "rate",
-  "reinforce-links",
   "memory-summary",
   "memory-summary-flash",
   "reading",
@@ -71,12 +68,6 @@ export const PARTS = [
   "unknown",
 ] as const;
 export type Part = (typeof PARTS)[number];
-
-/** The parameters' property names of an offered tool. */
-function paramsOf(seen: Seen, tool: string): string[] {
-  const properties = at(seen.tools.get(tool), "properties");
-  return typeof properties === "object" && properties !== null ? Object.keys(properties) : [];
-}
 
 /** The last user message's text ("" none). */
 const lastUser = (seen: Seen): string => seen.messages.findLast((one) => one.role === "user")?.text ?? "";
@@ -120,14 +111,8 @@ export function partOf(seen: Seen, claude: boolean): Part {
   if (has("holds")) {
     return "reading-check";
   }
-  if (has("surface")) {
-    return "surfacing";
-  }
-  if (has("rate")) {
-    return "rate";
-  }
   if (has("link")) {
-    return paramsOf(seen, "link").includes("learning") ? "link" : "reinforce-links";
+    return "link";
   }
   if (has("summary") && has("gist")) {
     return "memory-summary";
@@ -574,21 +559,6 @@ export function othersAnswer(part: Part, seen: Seen, o: { cutFirst?: boolean } =
     }
     case "link":
       return once(linkCalls(view));
-    case "surfacing": {
-      const handle = handlesIn(after(view, ["<learnings>"])).find((one) => /^R\d+$/.test(one));
-      return once(handle === undefined ? [] : [{ name: "surface", args: { handle, why: "what the folder holds" } }]);
-    }
-    case "rate":
-      return once(
-        handlesIn(after(view, ["<surfaced>"]))
-          .filter((one) => /^I\d+$/.test(one))
-          .map((item) => ({
-            name: "rate",
-            args: { item, keep_coming_up: "definitely", why: "asked about often" },
-          })),
-      );
-    case "reinforce-links":
-      return once(groupingCalls(view));
     case "memory-summary":
       return once([
         { name: "summary", args: { text: "What the garden project's folder holds and what was checked in it." } },
@@ -629,10 +599,10 @@ export function othersAnswer(part: Part, seen: Seen, o: { cutFirst?: boolean } =
   }
 }
 
-// -- Link, Reinforce's links and the dreamer --------------------------------------------------------------------------------
+// -- Link and the dreamer ---------------------------------------------------------------------------------------------
 //
 // So that one rehearsal writes what the store holds beyond a plain region: Link's kinds to an entry, to a memory as
-// a whole and to another of the region's learnings; Reinforce's groupings, one with entries and one with a memory; and,
+// a whole and to another of the region's learnings; and,
 // once asked (`/control {"dreamer": "act"}`), the dreamer's acts. Each reads its handles off the view it is sent, as a
 // model would; nothing here reads the store.
 
@@ -680,38 +650,6 @@ function linkCalls(view: string): Call[] {
   link(second, memories[1], "differs", "the two give different accounts of the garden");
   link(second, entries[1], "exception", "the watering days are an exception to it", { general: "the other side" });
   link(second, entries.at(-1), "changed_by", "that entry is how it holds now");
-  return calls;
-}
-
-/**
- * Reinforce's links: the first learning with a memory memory showed the work (the last of those that also came to
- * mind, else the last in `<memories>`), making a grouping holding an entry and joining a memory; the second learning with the last
- * entry but one in `<memories>` (one Link links to no learning), making a grouping of entries; with neither shown, the
- * two learnings together.
- */
-function groupingCalls(view: string): Call[] {
-  const { learnings } = linkView(view);
-  const shown = /<memories\b[\s\S]*?<\/memories>/.exec(view)?.[0] ?? "";
-  const also = /<also_came_to_mind\b[\s\S]*?<\/also_came_to_mind>/.exec(shown)?.[0] ?? "";
-  const memoryOf = (text: string): string | undefined =>
-    handlesIn(text)
-      .filter((one) => /^M\d+$/.test(one))
-      .at(-1);
-  const memory = memoryOf(also) ?? memoryOf(shown);
-  const entries = handlesIn(shown).filter((one) => /^E\d+$/.test(one));
-  const entry = entries.at(-2) ?? entries.at(-1);
-  const [first, second] = learnings;
-  const how = "later work on the garden's watering would be better off shown these together";
-  const calls: Call[] = [];
-  if (first !== undefined && memory !== undefined) {
-    calls.push({ name: "link", args: { handles: [first, memory], how } });
-  }
-  if (second !== undefined && entry !== undefined) {
-    calls.push({ name: "link", args: { handles: [second, entry], how } });
-  }
-  if (calls.length === 0 && first !== undefined && second !== undefined) {
-    calls.push({ name: "link", args: { handles: [first, second], how } });
-  }
   return calls;
 }
 

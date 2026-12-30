@@ -21,17 +21,6 @@ import { stateReaderFromEnv } from "./driver/state-reader.ts";
 import { logCall, logFor } from "./log/log.ts";
 import type { ToolSpec } from "./shared/request.ts";
 
-/**
- * OpenRouter's hosts left out, on every route there. Some answer 400 to a request whose history holds a call with
- * arguments that are not a JSON object, and a malformed call goes back as the model wrote it. Makora leaves the `text`
- * out of `discuss` calls. Fireworks gives DeepSeek's thinking as the reply's text, which can run away into one line said
- * over and over, and seems to move system messages to the top. The second line's run DeepSeek at 4 bits.
- */
-const IGNORED_HOSTS = [
-  ...["open-inference", "relace", "coreweave", "cohere", "google-vertex", "baidu", "makora", "fireworks"],
-  ...["primalabs", "modelrun", "wafer", "pearl-research", "hyperbolic", "sail-research", "inceptron"],
-];
-
 /** DeepSeek V4.1 Flash, its later build. The name with no number on its end is the earlier one, and stays that. */
 export const DEEPSEEK = "deepseek/deepseek-v4.1-flash-1214";
 /** The builds a chat may be on, the newest first. */
@@ -49,10 +38,6 @@ const DEEPSEEK_MOST = 393_216;
  * larger ask could be refused. */
 const MOST_BY_MODEL: Readonly<Record<string, number>> = { "openai/gpt-6-luna": 128_000 };
 
-/** The host jotting and filing are asked at first: on some others the model at times copies the stretch out instead of
- * jotting. Another answers where it cannot. */
-const JOTTING_HOSTS = ["Crusoe"];
-
 export type Models = ReturnType<typeof modelsFor>;
 
 export function modelsFor(config: Config) {
@@ -65,8 +50,8 @@ export function modelsFor(config: Config) {
     (again) =>
       logFor(part).happened("a call is tried again", again);
   const link = (part: string, route: Route) => ({ route, heard: heard(part), tried: tried(part) });
-  const deepSeek = (o: { effort?: string; reasoningOn?: boolean; order?: string[] } = {}): Route =>
-    openRouter({ model: deepSeekFor(config.thinker.model), ignore: IGNORED_HOSTS, maxTokens: DEEPSEEK_MOST, ...o });
+  const deepSeek = (o: { effort?: string; reasoningOn?: boolean } = {}): Route =>
+    openRouter({ model: deepSeekFor(config.thinker.model), maxTokens: DEEPSEEK_MOST, ...o });
 
   /** One of the other parts' models. `step`: the step of `[claude]` it is, where it is one. `effort`: none, the
    * provider's own (a step on Claude has its own). */
@@ -78,7 +63,6 @@ export function modelsFor(config: Config) {
       onClaude === null
         ? openRouter({
             model: config.others.model,
-            ignore: IGNORED_HOSTS,
             ...(effort === undefined ? {} : { effort }),
             ...(most === undefined ? {} : { maxTokens: most }),
           })
@@ -92,7 +76,6 @@ export function modelsFor(config: Config) {
   const thinkerRoute = openRouter({
     model: config.thinker.model,
     effort: config.thinker.effort,
-    ignore: IGNORED_HOSTS,
     ...(thinkerMost === undefined ? {} : { maxTokens: thinkerMost }),
   });
   const thinker = (part: string): Model => modelOf(link(part, thinkerRoute));
@@ -123,8 +106,8 @@ export function modelsFor(config: Config) {
     briefLook: other("reading", { step: "first look", effort: "low" }),
     frontSummary: other("summary"),
     learning: {
-      jotting: modelOf(link("learning", deepSeek({ reasoningOn: true, order: JOTTING_HOSTS }))),
-      filing: modelOf(link("learning", deepSeek({ effort: "low", order: JOTTING_HOSTS }))),
+      jotting: modelOf(link("learning", deepSeek({ reasoningOn: true }))),
+      filing: modelOf(link("learning", deepSeek({ effort: "low" }))),
       linking: other("learning"),
       summaries: other("learning", { step: "memory summaries" }),
     },

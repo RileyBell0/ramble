@@ -7,7 +7,7 @@ import { expect, test } from "bun:test";
 import { openRouter, ProviderError } from "../../src/driver/openrouter.ts";
 
 test("an OK answer with an error or no choice fails; one with a refusal is still a refusal", () => {
-  const route = openRouter({ model: "deepseek/deepseek-v4.1-flash", ignore: [] });
+  const route = openRouter({ model: "deepseek/deepseek-v4.1-flash" });
   const failure = (answer: unknown): unknown => {
     try {
       return route.fromWire(answer);
@@ -28,7 +28,7 @@ test("an OK answer with an error or no choice fails; one with a refusal is still
 });
 
 test("encrypted reasoning goes back unchanged to the model that gave it, summary or none, and to no other", () => {
-  const luna = openRouter({ model: "openai/gpt-6-luna", ignore: [] });
+  const luna = openRouter({ model: "openai/gpt-6-luna" });
   // carried as the steps carry a reply (`shared/rounds.ts`): `reasoning` null where the reply had none readable
   const asked = (route: typeof luna, details: unknown[], summary: string | null): unknown => {
     const reply = luna.fromWire({
@@ -48,7 +48,7 @@ test("encrypted reasoning goes back unchanged to the model that gave it, summary
   const summed = [{ type: "reasoning.summary", summary: "Counting boxes." }, ...bare];
   expect(asked(luna, summed, "Counting boxes.")).toEqual({ role: "assistant", content: "", reasoning_details: summed });
   // another model is sent no details, and the readable reasoning alone
-  expect(asked(openRouter({ model: "deepseek/deepseek-v4.1-flash", ignore: [] }), summed, "Counting boxes.")).toEqual({
+  expect(asked(openRouter({ model: "deepseek/deepseek-v4.1-flash" }), summed, "Counting boxes.")).toEqual({
     role: "assistant",
     content: "",
     reasoning: "Counting boxes.",

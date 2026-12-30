@@ -18,8 +18,7 @@ chat. A development tool, never part of a run.
   - The speaker forwards the person's message and replies with the thinker's, and in its first turn looks around its own
     space (a shell's `pwd` and `ls`, a `read` of `~/chat`, a note, a `discuss` acknowledging the person's message).
   - Record keeps two learnings. Link links them by every kind the view gives it something for (`continues`, `append`,
-    `echo`, `changed`, `changed_by`, `settles`, `differs`, `exception`, `other`). Reinforce's links make two groupings a
-    region.
+    `echo`, `changed`, `changed_by`, `settles`, `differs`, `exception`, `other`).
   - The dreamer, once told to act, does so in three looks: a fade, a forgetting, a link between memories, a memory of its
     own and a merge of two regions next to each other; then a memory of its own merged with a region; then a region
     deleted. The first merge takes the region the look started from.
@@ -66,9 +65,8 @@ Those marked * are about a wait, a retry or a timeout, or take minutes, and run 
 - 10 and 10b the dreamer's merges and its deletion, with regions learned and views drawn after each; 10c its proposal for
   a further pass.
 - 9 what Record is shown against what the thinker was sent.
-- From the run's files and store: 11 the groupings; 12 Link's kinds; 13 the dreamer's acts; 14 what followed the merges,
-  with a walk through a grouping (the run records how each memory came, not the grouping passed through, so the curator's
-  walks are replayed on the store from each of a view's roots); 15 the store whole at the end.
+- From the run's files and store: 12 Link's kinds; 13 the dreamer's acts; 14 what followed the merges (two more regions
+  learned and two more views drawn with the run going on, and a recent history sent); 15 the store whole at the end.
 - 16* a dreamer's look beside the work, writing nothing between a cut's wait and its view; 17* the cutter in the
   background; 18b* a wait's timeout waking the speaker.
 - 19 a chat begun with no speaker, in a folder of its own (`alone/`); 20 the same chat with the speaker switched on, then

@@ -1,1 +1,0 @@
-{{item}} is already rated.

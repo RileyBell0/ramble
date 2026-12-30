@@ -126,7 +126,7 @@ const cases: { name: string; model?: string; pieces: object[]; unstreamed: objec
 
 for (const one of cases) {
   test(`streamed, then put together: ${one.name}`, async () => {
-    const route = openRouter({ model: one.model ?? top.model, ignore: [] });
+    const route = openRouter({ model: one.model ?? top.model });
     for (const cut of [1, 7, 4096]) {
       const pieces: unknown[] = [];
       for await (const data of dataOf(streamOf(one.pieces, cut))) {
@@ -143,7 +143,7 @@ for (const one of cases) {
 }
 
 test("an error part-way is the failure, or the refusal, an unstreamed answer's error is", () => {
-  const route = openRouter({ model: top.model, ignore: [] });
+  const route = openRouter({ model: top.model });
   const failing = (error: object): unknown => {
     const { answer, finished } = assembled([
       piece({ reasoning: "Starting" }),

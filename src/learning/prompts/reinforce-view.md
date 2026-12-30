@@ -1,5 +1,0 @@
-<provided>
-{{context}}
-
-{{learnings}}
-</provided>

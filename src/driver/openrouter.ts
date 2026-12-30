@@ -38,16 +38,49 @@ const reasoningHidden = (model: string): boolean => model.trim().toLowerCase().s
 /** OpenRouter's `error_type`s for a request refused, by the model or a content filter. */
 const REFUSED_TYPES: readonly unknown[] = ["refusal", "content_policy_violation"];
 
+/**
+ * Which hosts answer, the same for every request sent here, whatever the model and whichever part asks: a host
+ * known to be good is used by all of them, and one known to be bad by none.
+ *
+ * `TRUSTED`: the only hosts asked. Each has answered many calls of a long chat with nothing found against it. A
+ * model none of them serves has no host: its first request fails, and a host for it is added here. OpenAI serves the
+ * GPT models; the rest serve DeepSeek.
+ */
+const TRUSTED: readonly string[] = ["openai", "crusoe", "deepinfra", "inference-net", "parasail"];
+
+/**
+ * `BLOCKED`: hosts never asked, kept by name so that none is trusted again unknowingly. `open-inference`; six that
+ * answer 400 to a request whose history holds a call with arguments that are not a JSON object, since a malformed
+ * call goes back as the model wrote it; Makora, whose answers carried the thinker's `discuss` calls without their
+ * `text`; Fireworks, where DeepSeek's thinking came as the reply's text and ran away, one line said over thousands
+ * of times, and which seems to move system messages to the top; Alibaba, which copied a stretch out where it was asked
+ * to jot from it. The last line's run DeepSeek at 4 bits.
+ */
+const BLOCKED: readonly string[] = [
+  ...["open-inference", "relace", "coreweave", "cohere", "google-vertex", "baidu", "makora", "fireworks", "alibaba"],
+  ...["primalabs", "modelrun", "wafer", "pearl-research", "hyperbolic", "sail-research", "inceptron"],
+];
+
+/** The precisions a host may run a model at: 8 bits and up, or not stated, which is let through for a closed model's
+ * host, since it states none; every trusted host of an open model states its own. A trusted host's 4-bit build of a
+ * model is not that model. */
+const PRECISIONS: readonly string[] = ["fp8", "mxfp8", "fp16", "bf16", "fp32", "unknown"];
+
+/** The most paid, in dollars a million tokens: over the dearest trusted host's price, and well under what the same
+ * models cost on a host's fast tier. */
+const MOST_PAID = { prompt: 0.25, completion: 1 } as const;
+
+/** Among the trusted, the cheapest that can answer is asked first. Naming an order of our own also keeps a
+ * conversation on the host that holds its cache: left to itself OpenRouter ranks the hosts afresh for every request
+ * that has tools, and may move a conversation to another host part-way, whose cache is cold. */
+const FIRST = "price";
+
 type OpenRouterOptions = Readonly<{
   model: string;
   /** The reasoning effort asked; left out, the provider's default. */
   effort?: string;
   /** Reasoning asked for at the provider's default effort, where no effort is named. */
   reasoningOn?: boolean;
-  /** Hosts never used. */
-  ignore: readonly string[];
-  /** Hosts asked first, in order; the others answer where these cannot. */
-  order?: readonly string[];
   /** The most a reply may be, in tokens, asked so that no host's smaller default cuts it. */
   maxTokens?: number;
 }>;
@@ -564,7 +597,7 @@ function usedBy(model: string, given: unknown): Used {
   };
 }
 
-export function openRouter({ model, effort, reasoningOn, ignore, order, maxTokens }: OpenRouterOptions): Route {
+export function openRouter({ model, effort, reasoningOn, maxTokens }: OpenRouterOptions): Route {
   return {
     model,
     usedBy: (answer) => usedBy(model, answer),
@@ -592,14 +625,7 @@ export function openRouter({ model, effort, reasoningOn, ignore, order, maxToken
           ? { reasoning: { enabled: true } }
           : {}),
       ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
-      ...(ignore.length === 0 && (order ?? []).length === 0
-        ? {}
-        : {
-            provider: {
-              ...((order ?? []).length === 0 ? {} : { order }),
-              ...(ignore.length === 0 ? {} : { ignore }),
-            },
-          }),
+      provider: { only: TRUSTED, ignore: BLOCKED, quantizations: PRECISIONS, max_price: MOST_PAID, sort: FIRST },
       // (usage and cost come on the last piece, nothing asked)
       stream: true,
     }),
